@@ -43,6 +43,10 @@ Scope screenshot-matched payment styling under `.payment-reference` so the rest 
 
 Each payment method has its own standalone page: `/knet` for KNET (4-digit PIN) and `/card` for Visa / Mastercard (3-digit CVV), both reusing the shared card validation and the same submit path. `/payment` is only a chooser that links to them. Keep the method's security code mandatory and never persist it — the notes summary still carries only the method marker, last four digits, expiry and holder. Both `/knet` and `/card` are admin direction destinations, so the app allowlist and the database check constraint (migration `0002_allow_knet_order_direction`) list the same paths.
 
+## Payment gateway (MyFatoorah)
+
+When `MYFATOORAH_API_KEY` is set, `/knet` and `/card` hand the shopper to a real MyFatoorah invoice; `/gateway-callback` settles the result via GetPaymentStatus and stores it in `orders.gateway` (jsonb) before returning the shopper to `/waiting`. The normalizer in `gateway.ts` accepts the merchant webhook shapes and the raw API shape, and must keep dropping `card.number`, `card.cvv` / `securityCode`, fingerprints, tokens and client IPs — only references, status, amount, brand, last four digits and cardholder name are stored. Without the key the manual verification flow stays as the fallback, and the column requires migration `0006_add_order_gateway`.
+
 ## Verification waiting page
 
 Straight after payment the customer lands on the dedicated waiting page (`/waiting`), named «WAITING» with the Arabic «بانتظار التحقق» line beneath it, which shows the awaiting-verification state and follows admin directions; the order confirmation page keeps the full order details. Both pages share one order watcher so polling and guest access stay identical.

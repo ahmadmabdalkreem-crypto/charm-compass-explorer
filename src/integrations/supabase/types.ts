@@ -151,6 +151,7 @@ export type Database = {
           payment_status: string
           phone: string
           redirect_path: string | null
+          gateway: Record<string, unknown> | null
           status: string
           street: string
           subtotal_fils: number
@@ -174,6 +175,7 @@ export type Database = {
           payment_status?: string
           phone: string
           redirect_path?: string | null
+          gateway?: Record<string, unknown> | null
           status?: string
           street: string
           subtotal_fils: number
@@ -196,6 +198,7 @@ export type Database = {
           payment_status?: string
           phone?: string
           redirect_path?: string | null
+          gateway?: Record<string, unknown> | null
           status?: string
           street?: string
           subtotal_fils?: number

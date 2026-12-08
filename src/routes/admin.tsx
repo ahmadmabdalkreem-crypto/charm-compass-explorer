@@ -12,6 +12,7 @@ import { useLang, formatKWD } from "@/lib/i18n";
 import { countsTowardSales, isAwaitingVerification, orderPaymentBrand, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
 import { orderDestinations, orderDestinationSchema } from "@/lib/order-routing";
 import { adminOrderDetails } from "@/lib/admin-order-details";
+import { hasStoredGateway, type StoredGatewayInfo } from "@/lib/gateway";
 import { collectNewOrderIds, playAlertSound, primeAlertSound, readAlertsEnabled, requestNotificationPermission, showBrowserNotification, writeAlertsEnabled } from "@/lib/admin-alerts";
 import { listBrands, listProducts, type BrandDTO, type ProductDTO } from "@/lib/catalog.functions";
 import {
@@ -570,6 +571,24 @@ function AdminOrderDetails({ order }: { order: OrderDTO }) {
         </dl>
         <p className="text-xs text-muted-foreground">{t("رقم البطاقة الكامل ورمز الأمان CVV/PIN لا يُخزَّنان إطلاقاً، لذا لا يظهران هنا.", "The full card number and the CVV/PIN security code are never stored, so they cannot appear here.")}</p>
       </section>}
+      {hasStoredGateway(order.gateway) && (() => {
+        const gateway = order.gateway as StoredGatewayInfo;
+        const rows: Array<[string, string]> = [];
+        if (gateway.invoiceId) rows.push([t("رقم فاتورة البوابة", "Gateway invoice"), gateway.invoiceId]);
+        if (gateway.transactionId) rows.push([t("رقم العملية", "Transaction"), gateway.transactionId]);
+        if (gateway.paymentId) rows.push([t("معرف الدفع", "Payment id"), gateway.paymentId]);
+        if (gateway.methodLabel) rows.push([t("الطريقة", "Method"), gateway.methodLabel]);
+        if (gateway.statusLabel || gateway.statusLabelAr) rows.push([t("الحالة عند البوابة", "Gateway status"), gateway.statusLabelAr ?? gateway.statusLabel ?? "—"]);
+        if (gateway.amountKWD != null) rows.push([t("المبلغ", "Amount"), `${gateway.amountKWD.toFixed(3)} ${gateway.currency ?? "KWD"}`]);
+        const stamp = gateway.processedAt ?? gateway.updatedAt;
+        if (stamp) rows.push([t("وقت العملية", "Processed at"), new Date(stamp).toLocaleString(lang === "ar" ? "ar-KW" : "en-KW")]);
+        return <section className="min-w-0 space-y-3 border-t border-border pt-4">
+          <h3 className="font-semibold">{t("بوابة الدفع", "Payment gateway")}</h3>
+          <dl className="space-y-2 text-sm">
+            {rows.map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd className="min-w-0 break-words text-end" dir="auto"><bdi>{value}</bdi></dd></div>)}
+          </dl>
+        </section>;
+      })()}
     </DialogContent>
   </Dialog>;
 }

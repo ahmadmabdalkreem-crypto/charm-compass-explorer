@@ -119,7 +119,7 @@ export const adminStats = createServerFn({ method: "GET" })
   });
 
 const ADMIN_ORDER_SELECT =
-  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, redirect_path, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
+  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, redirect_path, gateway, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
 
 export const listAdminOrders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
