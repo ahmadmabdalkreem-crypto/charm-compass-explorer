@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add the exact payment logo images from the supplied reference and verify their display.
+
 - [x] Match the supplied payment screenshot’s layout, colors, delivery card, payment panel and actions; verify on phone and desktop.
 
 - [x] Make every checkout and payment field mandatory, with inline errors that block navigation and submission.

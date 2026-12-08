@@ -19,6 +19,12 @@ import {
 import { createOrder, createGuestOrder } from "@/lib/orders.functions";
 import { saveGuestOrder } from "@/lib/guest-order";
 import { useLang, formatKWD } from "@/lib/i18n";
+import visaImage from "@/assets/payment/visa.png.asset.json";
+import mastercardImage from "@/assets/payment/mastercard.png.asset.json";
+import knetImage from "@/assets/payment/knet.png.asset.json";
+import applePayImage from "@/assets/payment/apple-pay.png.asset.json";
+import googlePayImage from "@/assets/payment/google-pay.png.asset.json";
+import maestroImage from "@/assets/payment/maestro.png.asset.json";
 
 export const Route = createFileRoute("/payment")({
   validateSearch: z.object({ method: z.enum(["knet", "card"]).optional() }),
@@ -37,13 +43,20 @@ export const Route = createFileRoute("/payment")({
 const CARD_FIELDS: CardFieldName[] = ["holder", "number", "expiry"];
 const POINTS_TO_UNLOCK = 100;
 const POINTS_VALUE_KD = 1;
-const BRANDS = ["VISA", "Mastercard", "KNET", "Apple Pay", "Google Pay"];
+const BRANDS = [
+  { label: "Mastercard", image: mastercardImage },
+  { label: "VISA", image: visaImage },
+  { label: "Maestro", image: maestroImage },
+  { label: "KNET", image: knetImage },
+  { label: "Google Pay", image: googlePayImage },
+  { label: "Apple Pay", image: applePayImage },
+];
 const BRANDS_VISIBLE = 3;
 
-function BrandBadge({ label }: { label: string }) {
+function BrandBadge({ label, image }: { label: string; image: { url: string } }) {
   return (
-    <span data-brand={label} className="payment-brand inline-flex h-8 min-w-14 items-center justify-center rounded-sm border border-border bg-background px-2 text-xs font-bold tracking-wide text-foreground">
-      {label}
+    <span className="inline-flex h-10 w-16 items-center justify-center bg-card">
+      <img src={image.url} alt={label} width={90} height={60} loading="lazy" className="h-full w-full object-contain" />
     </span>
   );
 }
@@ -156,7 +169,7 @@ function PaymentPage() {
       <div className="mt-6 rounded-md border border-border bg-card p-5 sm:p-8">
         <p className="mb-4 text-end text-sm font-semibold text-muted-foreground">{t("طرق الدفع · تحقق يدوي", "Payment methods · Manual verification")}</p>
         <div className="flex flex-wrap items-center justify-end gap-2" dir="ltr">
-          {visibleBrands.map((brand) => <BrandBadge key={brand} label={brand} />)}
+          {visibleBrands.map((brand) => <BrandBadge key={brand.label} label={brand.label} image={brand.image} />)}
         </div>
         {BRANDS.length > BRANDS_VISIBLE && (
           <button type="button" onClick={() => setShowAllBrands((value) => !value)} aria-expanded={showAllBrands} className="mt-3 min-h-8 text-xs text-gold underline underline-offset-4">
