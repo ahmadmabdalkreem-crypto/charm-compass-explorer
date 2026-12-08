@@ -1,9 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Clock3, Package, ArrowLeft, MapPin } from "lucide-react";
 import { z } from "zod";
-import { getOrder } from "@/lib/orders.functions";
+import { getOrder, getGuestOrderStatus } from "@/lib/orders.functions";
+import { orderDestinationSchema } from "@/lib/order-routing";
 import { loadGuestOrder } from "@/lib/guest-order";
 import { isAwaitingVerification, orderPaymentBrand, splitOrderNotes } from "@/lib/order-payment";
 import { useAuth } from "@/hooks/use-auth";
@@ -30,16 +32,33 @@ function OrderConfirmationPage() {
   const { lang, t } = useLang();
   const { user, loading: authLoading } = useAuth();
   const getOrderFn = useServerFn(getOrder);
+  const guestStatusFn = useServerFn(getGuestOrderStatus);
+  const hydrated = useHydrated();
+  const navigate = useNavigate();
   const { data: serverOrder, isLoading } = useQuery({
     queryKey: ["order", id, user?.id],
     queryFn: () => getOrderFn({ data: { id } }),
     enabled: !!user,
+    refetchInterval: 3000,
   });
   // A guest order was placed without an account: it is kept in this tab.
-  const guestOrder = user ? null : loadGuestOrder(id);
-  const order = user ? serverOrder : guestOrder;
+  const guestOrder = hydrated && !user ? loadGuestOrder(id) : null;
+  const { data: guestStatus, isError: statusError } = useQuery({
+    queryKey: ["guest-order-status", id],
+    queryFn: () => guestStatusFn({ data: { id, token: guestOrder!.guest_token! } }),
+    enabled: !!guestOrder?.guest_token && !user,
+    refetchInterval: 3000,
+    retry: false,
+  });
+  const order = user ? serverOrder : guestOrder ? { ...guestOrder, ...guestStatus } : null;
 
-  if (authLoading || (user && isLoading)) {
+  useEffect(() => {
+    if (!order || !isAwaitingVerification(order)) return;
+    const destination = orderDestinationSchema.safeParse(order.redirect_path);
+    if (destination.success) void navigate({ to: destination.data, search: {}, replace: true });
+  }, [order?.redirect_path, order?.payment_status, navigate]);
+
+  if (!hydrated || authLoading || (user && isLoading)) {
     return <div className="container-page py-24 text-center text-muted-foreground">{t("جارٍ تحميل تفاصيل طلبك…", "Loading your order…")}</div>;
   }
 
@@ -97,6 +116,13 @@ function OrderConfirmationPage() {
         {awaitingVerification && (
           <p className="mt-4 rounded-xl border border-gold/30 bg-gold/10 p-4 text-center text-sm text-muted-foreground">
             {t("تم استلام بياناتك وطلبك بانتظار التحقق. لم يتم خصم أي مبلغ؛ ستراجعه الإدارة وتؤكده يدويًا.", "Your details have been received and your order is awaiting verification. Nothing has been charged; the admin will review and confirm it manually.")}
+          </p>
+        )}
+        {awaitingVerification && (user || guestOrder?.guest_token) && (
+          <p role="status" className="mt-3 text-center text-xs text-muted-foreground">
+            {statusError
+              ? t("تعذر تحديث الحالة الآن؛ أعد تحميل الصفحة للمحاولة مجددًا.", "Status could not be refreshed; reload to try again.")
+              : t("اترك هذه الصفحة مفتوحة؛ إذا وجّهتك الإدارة إلى صفحة من المتجر، ستنتقل إليها تلقائيًا.", "Keep this page open; you will automatically move to the store page selected by the admin.")}
           </p>
         )}
 

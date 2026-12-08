@@ -142,6 +142,7 @@ export type Database = {
           created_at: string
           customer_name: string
           delivery_fils: number
+          guest_token_hash: string | null
           house: string
           id: string
           notes: string | null
@@ -149,6 +150,7 @@ export type Database = {
           payment_method: string
           payment_status: string
           phone: string
+          redirect_path: string | null
           status: string
           street: string
           subtotal_fils: number
@@ -163,6 +165,7 @@ export type Database = {
           created_at?: string
           customer_name: string
           delivery_fils: number
+          guest_token_hash?: string | null
           house: string
           id?: string
           notes?: string | null
@@ -170,6 +173,7 @@ export type Database = {
           payment_method?: string
           payment_status?: string
           phone: string
+          redirect_path?: string | null
           status?: string
           street: string
           subtotal_fils: number
@@ -183,6 +187,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           delivery_fils?: number
+          guest_token_hash?: string | null
           house?: string
           id?: string
           notes?: string | null
@@ -190,6 +195,7 @@ export type Database = {
           payment_method?: string
           payment_status?: string
           phone?: string
+          redirect_path?: string | null
           status?: string
           street?: string
           subtotal_fils?: number

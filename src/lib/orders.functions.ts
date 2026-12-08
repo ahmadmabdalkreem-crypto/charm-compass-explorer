@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { paymentMethodSchema, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
+import { paymentMethodSchema, paymentStatusSchema, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
 import { calculateDeliveryFils } from "@/lib/order-pricing";
 import { safeActionError } from "@/lib/safe-error";
+import { hashGuestToken } from "@/lib/order-routing";
 
 export type OrderStatus = "new" | "processing" | "delivered" | "cancelled";
 
@@ -35,10 +36,12 @@ export type OrderDTO = {
   total_fils: number;
   created_at: string;
   items: OrderItemDTO[];
+  redirect_path?: string | null;
+  guest_token?: string;
 };
 
 const ORDER_SELECT =
-  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
+  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, redirect_path, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
 
 export function mapOrder(row: any): OrderDTO {
   return { ...row, items: row.order_items ?? [] } as OrderDTO;
@@ -147,11 +150,14 @@ export const createGuestOrder = createServerFn({ method: "POST" })
 
     const subtotal = items.reduce((sum, item) => sum + item.unit_price_fils * item.quantity, 0);
     const delivery = calculateDeliveryFils(subtotal);
+    const guestToken = crypto.randomUUID() + crypto.randomUUID();
+    const guestTokenHash = await hashGuestToken(guestToken);
 
     const { data: created, error: orderError } = await supabaseAdmin
       .from("orders")
       .insert({
         user_id: crypto.randomUUID(),
+        guest_token_hash: guestTokenHash,
         customer_name: data.customer_name,
         phone: data.phone,
         area: data.area,
@@ -182,5 +188,18 @@ export const createGuestOrder = createServerFn({ method: "POST" })
       .single();
     if (readError) throw safeActionError(readError, "Your order was received but could not be loaded. Please contact us.");
 
-    return mapOrder(row);
+    return { ...mapOrder(row), guest_token: guestToken };
+  });
+
+// The capability must match before returning even the minimal guest status.
+export const getGuestOrderStatus = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid(), token: z.string().length(72) }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error } = await supabaseAdmin.from("orders")
+      .select("status, payment_status, redirect_path")
+      .eq("id", data.id).eq("guest_token_hash", await hashGuestToken(data.token)).maybeSingle();
+    if (error) throw safeActionError(error, "Unable to check order status.");
+    if (!order) throw new Error("Order not found.");
+    return { status: z.enum(["new", "processing", "delivered", "cancelled"]).parse(order.status), payment_status: paymentStatusSchema.parse(order.payment_status), redirect_path: order.redirect_path };
   });

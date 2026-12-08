@@ -28,3 +28,7 @@ Use the shared ShoppingSteps component on cart and checkout pages to keep naviga
 ## Payment selection presentation
 
 Use a controlled Radix dialog for payment details so selection opens an accessible, store-branded window without changing order submission or imitating a bank page.
+
+## Customer direction
+
+Admin customer directions use a shared allowlist of public store pages and server-side admin authorization; never accept external URLs. Guest status reads require the random checkout capability matched by its SHA-256 hash and return only status and destination, preventing order-ID-only access. Poll only while the confirmation/admin pages are mounted so open customers can receive directions without a sign-in gate.

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Verify guest and account orders appear in admin, with refresh and clear loading errors.
+- [x] Let admins direct waiting customers to an allowed store page, secured for guests and verified end to end.
+
 - [x] Open a store-branded payment window when selecting KNET or bank card and verify it on phone and desktop.
 - [x] After confirming required details, show awaiting verification without marking the payment as paid.
 

@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paymentStatusSchema } from "@/lib/order-payment";
 import { productPriceFilsSchema } from "@/lib/product-validation";
 import { safeActionError } from "@/lib/safe-error";
+import { orderDestinationSchema } from "@/lib/order-routing";
 
 async function ensureAdmin(context: any) {
   const { data, error } = await context.supabase
@@ -118,7 +119,7 @@ export const adminStats = createServerFn({ method: "GET" })
   });
 
 const ADMIN_ORDER_SELECT =
-  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
+  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, redirect_path, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
 
 export const listAdminOrders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -185,5 +186,19 @@ export const deleteOrder = createServerFn({ method: "POST" })
     await ensureAdmin(context);
     const { error } = await (context.supabase as any).from("orders").delete().eq("id", data.id);
     if (error) throw safeActionError(error, "Unable to delete this order. Please try again.");
+    return { ok: true };
+  });
+
+export const directOrderCustomer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid(), path: orderDestinationSchema.nullable() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context);
+    const { data: order, error } = await context.supabase.from("orders")
+      .update({ redirect_path: data.path, updated_at: new Date().toISOString() })
+      .eq("id", data.id).eq("payment_status", "pending").neq("payment_method", "cod")
+      .select("id").maybeSingle();
+    if (error) throw safeActionError(error, "Unable to direct customer.");
+    if (!order) throw new Error("Only orders awaiting verification can be directed.");
     return { ok: true };
   });

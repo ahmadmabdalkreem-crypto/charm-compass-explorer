@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Package, Tag, ShoppingCart, Heart, Plus, Pencil, Trash2, LogOut, ShoppingBag, Users, DollarSign, RefreshCw, Search } from "lucide-react";
@@ -9,7 +9,8 @@ import type { OrderDTO, OrderStatus } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
-import { countsTowardSales, orderPaymentBrand, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
+import { countsTowardSales, isAwaitingVerification, orderPaymentBrand, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
+import { orderDestinations, orderDestinationSchema } from "@/lib/order-routing";
 import { listBrands, listProducts, type BrandDTO, type ProductDTO } from "@/lib/catalog.functions";
 import {
   checkIsAdmin,
@@ -22,6 +23,7 @@ import {
   updateOrderStatus,
   updateOrderPaymentStatus,
   deleteOrder,
+  directOrderCustomer,
 } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,9 +94,10 @@ function AdminDashboard() {
   const statsFn = useServerFn(adminStats);
   const ordersFn = useServerFn(listAdminOrders);
   const { data: stats } = useQuery({ queryKey: ["admin-stats"], queryFn: () => statsFn() });
-  const { data: orders = [], isLoading: ordersLoading } = useQuery({
+  const { data: orders = [], isLoading: ordersLoading, isError: ordersError, isFetching: ordersRefreshing, refetch: refreshOrders } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => (await ordersFn()) as OrderDTO[],
+    refetchInterval: 10000,
   });
 
   const orderStats = useMemo(() => {
@@ -137,7 +140,11 @@ function AdminDashboard() {
         <StatCard icon={Heart} label={t("المفضلة", "Wishlist")} value={stats?.wishlistItems ?? 0} />
       </div>
 
-      <Tabs defaultValue="overview" className="w-full">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p role="status" className="text-sm text-muted-foreground">{ordersError ? t("تعذر تحميل الطلبات. أعد المحاولة؛ هذا لا يعني عدم وجود طلبات.", "Orders could not be loaded. Try again; this does not mean there are no orders.") : t("تشمل الطلبات الزوار، وتتحدث تلقائيًا كل 10 ثوانٍ.", "Includes guest orders; refreshes every 10 seconds.")}</p>
+        <Button variant="outline" disabled={ordersRefreshing} onClick={() => void refreshOrders()}>{t("تحديث الطلبات", "Refresh orders")}</Button>
+      </div>
+      <Tabs defaultValue="orders" className="w-full">
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="overview">{t("نظرة عامة", "Overview")}</TabsTrigger>
           <TabsTrigger value="orders">{t("الطلبات", "Orders")}</TabsTrigger>
@@ -187,7 +194,7 @@ const STATUS_LABELS: Record<OrderStatus, { ar: string; en: string; className: st
 };
 
 const PAYMENT_STATUS_LABELS: Record<PaymentStatus, { ar: string; en: string; className: string }> = {
-  pending: { ar: "بانتظار الدفع", en: "Payment pending", className: "bg-gold/15 text-gold" },
+  pending: { ar: "بانتظار التحقق / الدفع", en: "Awaiting verification / payment", className: "bg-gold/15 text-gold" },
   paid: { ar: "تم الدفع", en: "Paid", className: "bg-secondary text-secondary-foreground" },
   failed: { ar: "فشل الدفع", en: "Payment failed", className: "bg-destructive/15 text-destructive" },
 };
@@ -300,7 +307,7 @@ function OrdersPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean
           </select>
           <select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value as PaymentStatus | "all")} aria-label={t("تصفية حسب حالة الدفع", "Filter by payment status")} className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-gold">
             <option value="all">{t("كل حالات الدفع", "All payment statuses")}</option>
-            <option value="pending">{t("بانتظار الدفع", "Payment pending")}</option>
+            <option value="pending">{t("بانتظار التحقق / الدفع", "Awaiting verification / payment")}</option>
             <option value="paid">{t("تم الدفع", "Paid")}</option>
             <option value="failed">{t("فشل الدفع", "Payment failed")}</option>
           </select>
@@ -413,7 +420,7 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
                   )}
                 </td>
                 {!compact && <td className="p-3 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW")}</td>}
-                {!compact && <td className="p-3 text-end"><Button size="icon" variant="ghost" disabled={busyId === order.id} onClick={() => removeOrder(order.id)} aria-label={t("حذف الطلب", "Delete order")}><Trash2 className="h-4 w-4 text-destructive" /></Button></td>}
+                {!compact && <td className="p-3 text-end"><CustomerDirection order={order} /><Button size="icon" variant="ghost" disabled={busyId === order.id} onClick={() => removeOrder(order.id)} aria-label={t("حذف الطلب", "Delete order")}><Trash2 className="h-4 w-4 text-destructive" /></Button></td>}
               </tr>
             );
           })}
@@ -422,6 +429,31 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
       </table>
     </div>
   );
+}
+
+function CustomerDirection({ order }: { order: OrderDTO }) {
+  const { t } = useLang();
+  const qc = useQueryClient();
+  const direct = useServerFn(directOrderCustomer);
+  const [path, setPath] = useState(order.redirect_path ?? "/products");
+  const mutation = useMutation({
+    mutationFn: direct,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success(t("تم إرسال التوجيه؛ ينتقل العميل إذا كانت صفحة الانتظار مفتوحة.", "Direction sent; the customer moves if the waiting page is open."));
+    },
+    onError: () => toast.error(t("تعذر إرسال التوجيه. تحقق أن الطلب ما زال بانتظار التحقق.", "Could not send direction. Check the order is still awaiting verification.")),
+  });
+  if (!isAwaitingVerification(order)) return null;
+  return <div className="mb-2 min-w-40 space-y-2 text-start">
+    <Label htmlFor={`destination-${order.id}`}>{t("توجيه العميل", "Direct customer")}</Label>
+    <select id={`destination-${order.id}`} value={path} onChange={(event) => setPath(event.target.value)} className="w-full rounded-md border border-border bg-background p-2 text-xs">
+      {orderDestinations.map((destination) => <option key={destination.path} value={destination.path}>{t(destination.ar, destination.en)}</option>)}
+    </select>
+    <Button size="sm" disabled={mutation.isPending} onClick={() => mutation.mutate({ data: { id: order.id, path: orderDestinationSchema.parse(path) } })}>{t("نقل العميل", "Move customer")}</Button>
+    {order.redirect_path && <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => mutation.mutate({ data: { id: order.id, path: null } })}>{t("إلغاء التوجيه", "Cancel direction")}</Button>}
+    <p className="max-w-48 text-[10px] text-muted-foreground">{t("يحتاج العميل إلى إبقاء صفحة الانتظار مفتوحة.", "The customer must keep the waiting page open.")}</p>
+  </div>;
 }
 
 function CustomersPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean }) {
