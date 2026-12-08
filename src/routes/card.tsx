@@ -120,8 +120,8 @@ function CardPage() {
       await qc.invalidateQueries({ queryKey: ["cart"] });
       void qc.invalidateQueries({ queryKey: ["admin-orders"] });
       
-      // 4. تحويل المستخدم إلى لوحة التحكم (admin)
-      void navigate({ to: "/admin" }); 
+      // 4. تحويل العميل إلى صفحة بانتظار التحقق
+      void navigate({ to: "/waiting", search: { id: order.id } }); 
       
     } catch (error) {
       console.error(error);
