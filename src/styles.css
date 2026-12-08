@@ -126,17 +126,33 @@
 
 /* Screenshot-matched payment presentation, scoped to leave the store unchanged. */
 .payment-reference {
-  --payment-delivery: #207c40;
-  --payment-radio: #087cfe;
-  --payment-visa: #24286d;
-  --payment-mastercard: #d82925;
+  --payment-delivery: oklch(0.47 0.12 150);
+  --payment-radio: var(--payment-delivery);
+  --payment-delivery-surface: oklch(0.985 0.012 150);
+  --payment-summary-surface: oklch(0.97 0.018 205);
   background: var(--card);
 }
-.payment-delivery { border-color: var(--payment-delivery); }
+.payment-title, .payment-section-title { color: var(--primary); }
+.payment-total {
+  background: var(--payment-summary-surface);
+  border: 1px solid color-mix(in oklab, var(--gold) 18%, transparent);
+}
+.payment-delivery {
+  border-color: var(--payment-delivery);
+  background: var(--payment-delivery-surface);
+}
 .payment-delivery-price { color: var(--payment-delivery); }
-.payment-brand[data-brand="VISA"] { background: var(--payment-visa); color: var(--card); font-style: italic; }
-.payment-brand[data-brand="Mastercard"] { color: var(--payment-mastercard); }
-.payment-brand[data-brand="KNET"] { background: var(--gold); color: var(--gold-foreground); }
+.payment-logo { width: 100%; height: 48px; }
+.payment-logo img { max-width: 76px; }
+.payment-method { transition: border-color 160ms ease, background-color 160ms ease; }
+.payment-method:hover { border-color: var(--gold); }
+.payment-input { transition: border-color 160ms ease, box-shadow 160ms ease; }
+.payment-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.payment-actions button:not(:disabled):hover { filter: brightness(0.94); }
+.payment-actions a:hover { background: var(--muted); }
 @media (max-width: 639px) {
   .payment-reference { padding-inline: 15px; }
   .payment-actions { margin-top: 12px; }

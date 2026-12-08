@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Clock3, CreditCard, ShieldCheck } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, CreditCard, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useCart } from "@/hooks/use-cart";
@@ -55,7 +55,7 @@ const BRANDS_VISIBLE = 3;
 
 function BrandBadge({ label, image }: { label: string; image: { url: string } }) {
   return (
-    <span className="inline-flex h-10 w-16 items-center justify-center bg-card">
+    <span className="payment-logo inline-flex items-center justify-center bg-card">
       <img src={image.url} alt={label} width={90} height={60} loading="lazy" className="h-full w-full object-contain" />
     </span>
   );
@@ -145,10 +145,10 @@ function PaymentPage() {
   return <section className="payment-reference container-page py-6 sm:py-12">
     <div className="mx-auto max-w-3xl">
       <Link to="/checkout" className="inline-flex min-h-11 items-center text-sm text-gold">{t("العودة لتعديل العنوان", "Back to edit address")}</Link>
-      <h1 className="mt-3 flex items-center gap-2 text-2xl font-bold"><CreditCard className="h-6 w-6 text-gold" />{t("بيانات طريقة الدفع", "Payment details")}</h1>
+      <h1 className="payment-title mt-3 flex items-center gap-3 text-2xl font-bold sm:text-3xl"><CreditCard className="h-6 w-6 text-gold" />{t("بيانات طريقة الدفع", "Payment details")}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{t("راجع المبلغ وأكمل بياناتك لإرسال الطلب بانتظار التحقق.", "Review your total and complete your details to submit the order for verification.")}</p>
 
-      <div className="mt-5 flex justify-between rounded-xl bg-background p-4"><span>{t("المبلغ الإجمالي", "Total amount")}</span><strong className="text-gold">{formatKWD(total, lang)}</strong></div>
+      <div className="payment-total mt-6 flex items-center justify-between gap-4 rounded-2xl p-5 sm:p-6"><span>{t("المبلغ الإجمالي", "Total amount")}</span><strong className="text-2xl text-gold sm:text-3xl">{formatKWD(total, lang)}</strong></div>
 
       <div className="payment-points mt-4 rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between text-sm">
@@ -163,61 +163,62 @@ function PaymentPage() {
         </p>
       </div>
 
-      <div className="mt-4 rounded-xl border border-border p-4 text-sm"><strong>{draft.customer_name}</strong><p className="mt-1 text-muted-foreground">{draft.area}، {draft.block}، {draft.street}، {draft.house}</p></div>
+      <div className="payment-address mt-4 rounded-xl border border-border p-4 text-sm sm:p-5"><strong>{draft.customer_name}</strong><p className="mt-1 text-muted-foreground">{draft.area}، {draft.block}، {draft.street}، {draft.house}</p></div>
 
-      <h2 className="mt-6 text-2xl font-bold sm:text-3xl">{t("اختر طريقة التوصيل", "Choose delivery method")}</h2>
-      <label className="payment-delivery mt-3 flex min-h-24 items-center justify-between gap-3 rounded-xl border-2 bg-card p-4 sm:p-6">
-        <span className="flex items-center gap-3">
-          <input type="radio" name="delivery_method" checked readOnly aria-label={t("التوصيل العادي خلال 24 إلى 72 ساعة", "Standard delivery within 24 to 72 hours")} className="h-4 w-4 accent-[var(--payment-radio)]" />
+      <h2 className="payment-section-title mt-8 text-2xl font-bold">{t("اختر طريقة التوصيل", "Choose delivery method")}</h2>
+      <label className="payment-delivery mt-4 flex min-h-24 items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-6">
+        <span className="flex min-w-0 items-center gap-3">
+          <input type="radio" name="delivery_method" checked readOnly aria-label={t("التوصيل العادي خلال 24 إلى 72 ساعة", "Standard delivery within 24 to 72 hours")} className="h-5 w-5 shrink-0 accent-[var(--payment-radio)]" />
           <span>
-            <span className="block text-lg font-bold sm:text-2xl">{t("التوصيل العادي", "Standard delivery")}</span>
+            <span className="block text-lg font-bold sm:text-xl">{t("التوصيل العادي", "Standard delivery")}</span>
             <span className="block text-sm text-muted-foreground">{t("خلال 24 إلى 72 ساعة", "Within 24 to 72 hours")}</span>
           </span>
         </span>
         <span className="payment-delivery-price shrink-0 text-lg font-bold">{delivery === 0 ? t("مجاني", "Free") : formatKWD(delivery, lang)}</span>
       </label>
 
-      <h2 className="mt-7 text-3xl font-medium sm:text-4xl">{t("الدفع عن طريق", "Pay via")}</h2>
-      <div className="mt-6 rounded-md border border-border bg-card p-5 sm:p-8">
-        <p className="mb-4 text-end text-sm font-semibold text-muted-foreground">{t("طرق الدفع · تحقق يدوي", "Payment methods · Manual verification")}</p>
-        <div className="flex flex-wrap items-center justify-end gap-2" dir="ltr">
+      <h2 className="payment-section-title mt-8 text-2xl font-bold">{t("الدفع عن طريق", "Pay via")}</h2>
+      <div className="payment-brand-panel mt-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <p className="mb-4 text-sm font-medium text-muted-foreground">{t("طرق الدفع · تحقق يدوي", "Payment methods · Manual verification")}</p>
+        <div className="payment-logo-grid grid grid-cols-3 items-center gap-3 sm:grid-cols-6" dir="ltr">
           {visibleBrands.map((brand) => <BrandBadge key={brand.label} label={brand.label} image={brand.image} />)}
         </div>
         {BRANDS.length > BRANDS_VISIBLE && (
-          <button type="button" onClick={() => setShowAllBrands((value) => !value)} aria-expanded={showAllBrands} className="mt-3 min-h-8 text-xs text-gold underline underline-offset-4">
+          <button type="button" onClick={() => setShowAllBrands((value) => !value)} aria-expanded={showAllBrands} className="mt-3 min-h-11 text-sm text-gold underline underline-offset-4">
             {showAllBrands ? t("إظهار أقل", "Show less") : t("إظهار المزيد", "Show more")}
           </button>
         )}
       </div>
 
       <nav aria-label={t("اختر طريقة الدفع", "Choose payment method")} className="my-5 grid grid-cols-2 gap-3">
-        {(["knet", "card"] as const).map((item) => <Link key={item} to="/payment" search={{ method: item }} aria-label={item === "knet" ? "KNET" : "Visa / Mastercard"} aria-current={method === item ? "page" : undefined} className={`flex min-h-16 items-center justify-center rounded-xl border p-3 ${method === item ? "border-gold bg-gold/10 ring-1 ring-gold/30" : "border-border bg-card"}`}>
+        {(["knet", "card"] as const).map((item) => <Link key={item} to="/payment" search={{ method: item }} aria-label={item === "knet" ? "KNET" : "Visa / Mastercard"} aria-current={method === item ? "page" : undefined} className={`payment-method relative flex min-h-20 items-center justify-center rounded-xl border-2 p-3 ${method === item ? "border-gold bg-gold/5" : "border-border bg-card"}`}>
           <span className="grid min-h-11 place-items-center rounded-lg bg-card px-3 py-1"><MethodLogos item={item} /></span>
+          {method === item && <span aria-hidden="true" className="absolute end-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-gold text-gold-foreground"><Check className="h-3 w-3" /></span>}
         </Link>)}
       </nav>
 
-      <form onSubmit={submit} noValidate className="space-y-4">
-        <h2 className="font-semibold">{t("بيانات البطاقة", "Card details")}</h2>
-        <div>
+      <form onSubmit={submit} noValidate className="payment-form grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <h2 className="text-lg font-semibold sm:col-span-2">{t("بيانات البطاقة", "Card details")}</h2>
+        <div className="sm:col-span-2">
           <label htmlFor="payment-holder" className="mb-2 block text-sm">{t("اسم حامل البطاقة", "Cardholder name")} <span className="text-destructive">*</span></label>
-          <input id="payment-holder" required aria-required="true" aria-invalid={Boolean(errors.holder)} minLength={3} maxLength={80} autoComplete="cc-name" value={card.holder} onChange={(e) => { setCard({ ...card, holder: e.target.value }); clearError("holder"); }} className={`min-h-12 w-full rounded-lg border bg-background px-3 ${errors.holder ? "border-destructive" : "border-border"}`} />
+          <input id="payment-holder" required aria-required="true" aria-invalid={Boolean(errors.holder)} minLength={3} maxLength={80} autoComplete="cc-name" value={card.holder} onChange={(e) => { setCard({ ...card, holder: e.target.value }); clearError("holder"); }} className={`payment-input min-h-13 w-full rounded-xl border bg-card px-4 ${errors.holder ? "border-destructive" : "border-border"}`} />
           {errors.holder && <p className="mt-1 text-xs text-destructive">{errors.holder}</p>}
         </div>
         <div>
           <label htmlFor="payment-number" className="mb-2 block text-sm">{t("رقم البطاقة", "Card number")} <span className="text-destructive">*</span></label>
-          <input id="payment-number" required aria-required="true" aria-invalid={Boolean(errors.number)} dir="ltr" inputMode="numeric" autoComplete="cc-number" maxLength={23} placeholder="0000 0000 0000 0000" value={card.number} onChange={(e) => { setCard({ ...card, number: formatCardNumber(e.target.value) }); clearError("number"); }} className={`min-h-12 w-full rounded-lg border bg-background px-3 ${errors.number ? "border-destructive" : "border-border"}`} />
+          <input id="payment-number" required aria-required="true" aria-invalid={Boolean(errors.number)} dir="ltr" inputMode="numeric" autoComplete="cc-number" maxLength={23} placeholder="0000 0000 0000 0000" value={card.number} onChange={(e) => { setCard({ ...card, number: formatCardNumber(e.target.value) }); clearError("number"); }} className={`payment-input min-h-13 w-full rounded-xl border bg-card px-4 ${errors.number ? "border-destructive" : "border-border"}`} />
           {errors.number && <p className="mt-1 text-xs text-destructive">{errors.number}</p>}
         </div>
         <div>
           <label htmlFor="payment-expiry" className="mb-2 block text-sm">{t("تاريخ الانتهاء", "Expiry date")} <span className="text-destructive">*</span></label>
-          <input id="payment-expiry" required aria-required="true" aria-invalid={Boolean(errors.expiry)} dir="ltr" inputMode="numeric" autoComplete="cc-exp" maxLength={5} placeholder="MM/YY" value={card.expiry} onChange={(e) => { setCard({ ...card, expiry: formatExpiry(e.target.value) }); clearError("expiry"); }} className={`min-h-12 w-full rounded-lg border bg-background px-3 ${errors.expiry ? "border-destructive" : "border-border"}`} />
+          <input id="payment-expiry" required aria-required="true" aria-invalid={Boolean(errors.expiry)} dir="ltr" inputMode="numeric" autoComplete="cc-exp" maxLength={5} placeholder="MM/YY" value={card.expiry} onChange={(e) => { setCard({ ...card, expiry: formatExpiry(e.target.value) }); clearError("expiry"); }} className={`payment-input min-h-13 w-full rounded-xl border bg-card px-4 ${errors.expiry ? "border-destructive" : "border-border"}`} />
           {errors.expiry && <p className="mt-1 text-xs text-destructive">{errors.expiry}</p>}
         </div>
-        <p className="text-xs leading-6 text-muted-foreground">{t("لا نطلب رمز CVV أو PIN. لا يُحفظ رقم البطاقة كاملاً — تصل الإدارة آخر 4 أرقام فقط لمراجعة الدفع.", "We never ask for CVV or PIN. The full card number is not saved; only the last 4 digits reach the admin.")}</p>
-        <p className="flex gap-2 rounded-xl bg-gold/10 p-4 text-xs leading-6"><ShieldCheck className="h-5 w-5 shrink-0 text-gold" />{t("هذه صفحة المتجر وليست صفحة البنك. لا يُخصم مبلغ الآن؛ تؤكد الإدارة الدفع يدويًا.", "This is the store page, not a bank page. Nothing is charged now; the admin verifies payment manually.")}</p>
-        <div className="payment-actions flex items-center justify-between gap-2 pt-4">
-          <Link to="/cart" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium sm:px-6 sm:text-sm">{t("العودة إلى عربة التسوق", "Back to shopping cart")}<ChevronLeft className="h-4 w-4" /></Link>
-          <button type="submit" disabled={submitting} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground disabled:opacity-60 sm:px-6">
+        <p className="text-xs leading-6 text-muted-foreground sm:col-span-2">{t("لا نطلب رمز CVV أو PIN. لا يُحفظ رقم البطاقة كاملاً — تصل الإدارة آخر 4 أرقام فقط لمراجعة الدفع.", "We never ask for CVV or PIN. The full card number is not saved; only the last 4 digits reach the admin.")}</p>
+        <p className="flex gap-3 rounded-xl bg-gold/5 p-4 text-xs leading-6 sm:col-span-2"><ShieldCheck className="h-5 w-5 shrink-0 text-gold" />{t("هذه صفحة المتجر وليست صفحة البنك. لا يُخصم مبلغ الآن؛ تؤكد الإدارة الدفع يدويًا.", "This is the store page, not a bank page. Nothing is charged now; the admin verifies payment manually.")}</p>
+        <div className="payment-actions flex items-center justify-between gap-3 border-t border-border pt-6 sm:col-span-2">
+          <Link to="/cart" className="inline-flex min-h-12 flex-1 items-center justify-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium sm:px-6 sm:text-sm">{t("العودة إلى عربة التسوق", "Back to shopping cart")}<ChevronLeft className="h-4 w-4" /></Link>
+          <button type="submit" disabled={submitting} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground disabled:opacity-60 sm:px-6">
             <ChevronRight className="h-4 w-4" />
             {submitting ? t("جارٍ تأكيد الطلب…", "Placing your order…") : t("الدفع الآن", "Pay now")}
           </button>
