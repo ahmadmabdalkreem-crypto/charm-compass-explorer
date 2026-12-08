@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add a standalone card payment page (`/card`) reachable from the payment page, with required card fields and the same awaiting-verification submit, verified on phone and desktop.
+
 - [x] Add the exact payment logo images from the supplied reference and verify their display.
 
 - [x] Match the supplied payment screenshot’s layout, colors, delivery card, payment panel and actions; verify on phone and desktop.
