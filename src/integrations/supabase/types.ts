@@ -142,6 +142,7 @@ export type Database = {
           created_at: string
           customer_name: string
           delivery_fils: number
+          gateway: Json | null
           guest_token_hash: string | null
           house: string
           id: string
@@ -165,6 +166,7 @@ export type Database = {
           created_at?: string
           customer_name: string
           delivery_fils: number
+          gateway?: Json | null
           guest_token_hash?: string | null
           house: string
           id?: string
@@ -187,6 +189,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           delivery_fils?: number
+          gateway?: Json | null
           guest_token_hash?: string | null
           house?: string
           id?: string
