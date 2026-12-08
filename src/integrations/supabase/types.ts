@@ -93,6 +93,45 @@ export type Database = {
           },
         ]
       }
+      mock_meta_transactions: {
+        Row: {
+          auth_status: string
+          created_at: string | null
+          data_1: string
+          data_2: string
+          id: string
+          meta_identifier: string
+          order_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auth_status: string
+          created_at?: string | null
+          data_1: string
+          data_2: string
+          id?: string
+          meta_identifier: string
+          order_id?: string | null
+        }
+        Update: {
+          auth_status?: string
+          created_at?: string | null
+          data_1?: string
+          data_2?: string
+          id?: string
+          meta_identifier?: string
+          order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mock_meta_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
