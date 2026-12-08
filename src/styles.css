@@ -123,3 +123,21 @@
   padding-inline: 1.25rem;
   max-width: 80rem;
 }
+
+/* Screenshot-matched payment presentation, scoped to leave the store unchanged. */
+.payment-reference {
+  --payment-delivery: #207c40;
+  --payment-radio: #087cfe;
+  --payment-visa: #24286d;
+  --payment-mastercard: #d82925;
+  background: var(--card);
+}
+.payment-delivery { border-color: var(--payment-delivery); }
+.payment-delivery-price { color: var(--payment-delivery); }
+.payment-brand[data-brand="VISA"] { background: var(--payment-visa); color: var(--card); font-style: italic; }
+.payment-brand[data-brand="Mastercard"] { color: var(--payment-mastercard); }
+.payment-brand[data-brand="KNET"] { background: var(--gold); color: var(--gold-foreground); }
+@media (max-width: 639px) {
+  .payment-reference { padding-inline: 15px; }
+  .payment-actions { margin-top: 12px; }
+}

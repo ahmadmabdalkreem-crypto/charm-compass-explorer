@@ -32,3 +32,7 @@ Payment method selection navigates to the separate /payment store page. Keep del
 ## Customer direction
 
 Admin customer directions use a shared allowlist of public store pages and server-side admin authorization; never accept external URLs. Guest status reads require the random checkout capability matched by its SHA-256 hash and return only status and destination, preventing order-ID-only access. Poll only while the confirmation/admin pages are mounted so open customers can receive directions without a sign-in gate.
+
+## Payment visual scope
+
+Scope screenshot-matched payment styling under `.payment-reference` so the rest of the storefront retains its shared theme.

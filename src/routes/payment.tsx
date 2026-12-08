@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, CreditCard, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock3, CreditCard, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useCart } from "@/hooks/use-cart";
@@ -42,7 +42,7 @@ const BRANDS_VISIBLE = 3;
 
 function BrandBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex h-9 min-w-[4.5rem] items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-bold tracking-wide text-foreground">
+    <span data-brand={label} className="payment-brand inline-flex h-8 min-w-14 items-center justify-center rounded-sm border border-border bg-background px-2 text-xs font-bold tracking-wide text-foreground">
       {label}
     </span>
   );
@@ -59,7 +59,7 @@ function PaymentPage() {
   const placeGuest = useServerFn(createGuestOrder);
   const [card, setCard] = useState({ holder: "", number: "", expiry: "" });
   const [errors, setErrors] = useState<CardFieldErrors>({});
-  const [showAllBrands, setShowAllBrands] = useState(false);
+  const [showAllBrands, setShowAllBrands] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   function clearError(field: CardFieldName) {
@@ -117,17 +117,17 @@ function PaymentPage() {
 
   const visibleBrands = showAllBrands ? BRANDS : BRANDS.slice(0, BRANDS_VISIBLE);
 
-  return <section className="container-page py-8 sm:py-14">
-    <div className="mx-auto max-w-xl rounded-3xl border border-border bg-card/40 p-5 sm:p-8">
+  return <section className="payment-reference container-page py-6 sm:py-12">
+    <div className="mx-auto max-w-3xl">
       <Link to="/checkout" className="inline-flex min-h-11 items-center text-sm text-gold">{t("العودة لتعديل العنوان", "Back to edit address")}</Link>
       <h1 className="mt-3 flex items-center gap-2 text-2xl font-bold"><CreditCard className="h-6 w-6 text-gold" />{t("بيانات طريقة الدفع", "Payment details")}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{t("راجع المبلغ وأكمل بياناتك لإرسال الطلب بانتظار التحقق.", "Review your total and complete your details to submit the order for verification.")}</p>
 
       <div className="mt-5 flex justify-between rounded-xl bg-background p-4"><span>{t("المبلغ الإجمالي", "Total amount")}</span><strong className="text-gold">{formatKWD(total, lang)}</strong></div>
 
-      <div className="mt-4 rounded-xl border border-border bg-background p-4">
+      <div className="payment-points mt-4 rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold">{t("نقاط الروضتين", "Al Rawdatain points")}</span>
+          <span className="flex items-center gap-3 font-semibold"><Clock3 className="h-9 w-9 rounded-full bg-muted p-2 text-muted-foreground" />{t("نقاط الروضتين", "Al Rawdatain points")}</span>
           <span className="text-muted-foreground">{t("رصيدك", "Your balance")}: <strong className="text-gold">0</strong></span>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={POINTS_TO_UNLOCK} aria-valuenow={0}>
@@ -140,21 +140,22 @@ function PaymentPage() {
 
       <div className="mt-4 rounded-xl border border-border p-4 text-sm"><strong>{draft.customer_name}</strong><p className="mt-1 text-muted-foreground">{draft.area}، {draft.block}، {draft.street}، {draft.house}</p></div>
 
-      <h2 className="mt-6 text-lg font-semibold">{t("اختر طريقة التوصيل", "Choose delivery method")}</h2>
-      <label className="mt-3 flex min-h-20 items-center justify-between gap-3 rounded-xl border-2 border-gold bg-gold/5 p-4">
+      <h2 className="mt-6 text-2xl font-bold sm:text-3xl">{t("اختر طريقة التوصيل", "Choose delivery method")}</h2>
+      <label className="payment-delivery mt-3 flex min-h-24 items-center justify-between gap-3 rounded-xl border-2 bg-card p-4 sm:p-6">
         <span className="flex items-center gap-3">
-          <input type="radio" name="delivery_method" checked readOnly aria-label={t("التوصيل العادي خلال 24 إلى 72 ساعة", "Standard delivery within 24 to 72 hours")} className="h-4 w-4 accent-gold" />
+          <input type="radio" name="delivery_method" checked readOnly aria-label={t("التوصيل العادي خلال 24 إلى 72 ساعة", "Standard delivery within 24 to 72 hours")} className="h-4 w-4 accent-[var(--payment-radio)]" />
           <span>
-            <span className="block font-semibold">{t("التوصيل العادي", "Standard delivery")}</span>
+            <span className="block text-lg font-bold sm:text-2xl">{t("التوصيل العادي", "Standard delivery")}</span>
             <span className="block text-sm text-muted-foreground">{t("خلال 24 إلى 72 ساعة", "Within 24 to 72 hours")}</span>
           </span>
         </span>
-        <span className="shrink-0 font-semibold text-gold">{delivery === 0 ? t("مجاني", "Free") : formatKWD(delivery, lang)}</span>
+        <span className="payment-delivery-price shrink-0 text-lg font-bold">{delivery === 0 ? t("مجاني", "Free") : formatKWD(delivery, lang)}</span>
       </label>
 
-      <h2 className="mt-6 text-lg font-semibold">{t("الدفع عن طريق", "Pay via")}</h2>
-      <div className="mt-3 rounded-xl border border-border bg-background p-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <h2 className="mt-7 text-3xl font-medium sm:text-4xl">{t("الدفع عن طريق", "Pay via")}</h2>
+      <div className="mt-6 rounded-md border border-border bg-card p-5 sm:p-8">
+        <p className="mb-4 text-end text-sm font-semibold text-muted-foreground">{t("طرق الدفع · تحقق يدوي", "Payment methods · Manual verification")}</p>
+        <div className="flex flex-wrap items-center justify-end gap-2" dir="ltr">
           {visibleBrands.map((brand) => <BrandBadge key={brand} label={brand} />)}
         </div>
         {BRANDS.length > BRANDS_VISIBLE && (
@@ -187,9 +188,9 @@ function PaymentPage() {
         </div>
         <p className="text-xs leading-6 text-muted-foreground">{t("لا نطلب رمز CVV أو PIN. لا يُحفظ رقم البطاقة كاملاً — تصل الإدارة آخر 4 أرقام فقط لمراجعة الدفع.", "We never ask for CVV or PIN. The full card number is not saved; only the last 4 digits reach the admin.")}</p>
         <p className="flex gap-2 rounded-xl bg-gold/10 p-4 text-xs leading-6"><ShieldCheck className="h-5 w-5 shrink-0 text-gold" />{t("هذه صفحة المتجر وليست صفحة البنك. لا يُخصم مبلغ الآن؛ تؤكد الإدارة الدفع يدويًا.", "This is the store page, not a bank page. Nothing is charged now; the admin verifies payment manually.")}</p>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Link to="/cart" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold">{t("العودة إلى عربة التسوق", "Back to shopping cart")}<ChevronLeft className="h-4 w-4" /></Link>
-          <button type="submit" disabled={submitting} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gold px-6 text-sm font-semibold text-gold-foreground disabled:opacity-60">
+        <div className="payment-actions flex items-center justify-between gap-2 pt-4">
+          <Link to="/cart" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium sm:px-6 sm:text-sm">{t("العودة إلى عربة التسوق", "Back to shopping cart")}<ChevronLeft className="h-4 w-4" /></Link>
+          <button type="submit" disabled={submitting} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground disabled:opacity-60 sm:px-6">
             <ChevronRight className="h-4 w-4" />
             {submitting ? t("جارٍ تأكيد الطلب…", "Placing your order…") : t("الدفع الآن", "Pay now")}
           </button>

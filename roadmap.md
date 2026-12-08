@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Match the supplied payment screenshot’s layout, colors, delivery card, payment panel and actions; verify on phone and desktop.
+
 - [x] Make every checkout and payment field mandatory, with inline errors that block navigation and submission.
 - [x] Rebuild the payment page in the original store's order — points, delivery method, then payment — and verify it on phone and desktop.
 
