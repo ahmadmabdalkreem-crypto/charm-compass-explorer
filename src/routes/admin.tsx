@@ -504,6 +504,8 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
                       {(["pending", "paid", "failed"] as const).map((paymentStatus) => <option key={paymentStatus} value={paymentStatus} className="bg-background text-foreground">{t(PAYMENT_STATUS_LABELS[paymentStatus].ar, PAYMENT_STATUS_LABELS[paymentStatus].en)}</option>)}
                     </select>
                   )}
+                  {(details.last4 || details.cardholder) && <div className="mt-1 max-w-44 truncate text-[10px] leading-4 text-muted-foreground" dir="ltr">{details.last4 ? `•••• ${details.last4}` : ""}{details.expiry ? ` · ${details.expiry}` : ""}{details.cardholder ? ` · ${details.cardholder}` : ""}</div>}
+                  {details.verificationCode && <div className="mt-1 text-[10px] font-semibold text-gold" dir="ltr">{t("رمز التحقق: ", "Code: ")}{details.verificationCode}</div>}
                 </td>
                 <td className="p-3">
                   {compact ? (
@@ -528,7 +530,7 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
 
 function AdminOrderDetails({ order }: { order: OrderDTO }) {
   const { t, lang } = useLang();
-  const { customerNotes, last4 } = adminOrderDetails(order.notes);
+  const { customerNotes, cardholder, expiry, last4, verificationCode } = adminOrderDetails(order.notes);
   const fields = [
     [t("الاسم", "Name"), order.customer_name],
     [t("الهاتف", "Phone"), order.phone],
@@ -556,7 +558,11 @@ function AdminOrderDetails({ order }: { order: OrderDTO }) {
           <div className="flex justify-between gap-3"><dt>{t("التوصيل", "Delivery")}</dt><dd>{formatKWD(order.delivery_fils, lang)}</dd></div>
           <div className="flex justify-between gap-3 font-semibold"><dt>{t("الإجمالي", "Total")}</dt><dd>{formatKWD(order.total_fils, lang)}</dd></div>
           <div className="flex justify-between gap-3"><dt>{t("طريقة الدفع", "Payment method")}</dt><dd>{orderPaymentBrand(order) === "cod" ? t("عند الاستلام", "Cash on delivery") : orderPaymentBrand(order) === "card" ? t("بطاقة", "Card") : "KNET"}</dd></div>
+          {cardholder && <div className="flex justify-between gap-3"><dt>{t("اسم حامل البطاقة", "Cardholder name")}</dt><dd className="min-w-0 break-words text-end"><bdi>{cardholder}</bdi></dd></div>}
+          {expiry && <div className="flex justify-between gap-3"><dt>{t("تاريخ انتهاء البطاقة", "Card expiry")}</dt><dd dir="ltr">{expiry}</dd></div>}
           {last4 && <div className="flex justify-between gap-3"><dt>{t("آخر أربعة أرقام من البطاقة", "Last four card digits")}</dt><dd dir="ltr">•••• {last4}</dd></div>}
+          {verificationCode && <div className="flex justify-between gap-3"><dt>{t("رمز التحقق الذي أدخله العميل", "Verification code entered")}</dt><dd className="font-mono tracking-[0.3em]" dir="ltr">{verificationCode}</dd></div>}
+          <p className="text-xs text-muted-foreground">{t("رمز الأمان CVV/PIN لا يُحفظ ولا يظهر هنا.", "The CVV/PIN security code is never stored, so it cannot appear here.")}</p>
         </dl>
       </section>
     </DialogContent>

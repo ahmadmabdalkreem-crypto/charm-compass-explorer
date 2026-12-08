@@ -49,7 +49,7 @@ Straight after payment the customer lands on the dedicated waiting page (`/waiti
 
 ## Admin order presentation
 
-Use `adminOrderDetails` for admin notes and card summaries; never render raw internal payment or verification-code lines, so order details expose only customer notes and the last four card digits.
+Use `adminOrderDetails` for admin notes and card summaries; it returns everything the customer entered — notes, card brand, cardholder name, expiry, last four digits and the latest verification code — while never rendering the CVV/PIN, because that code is not stored anywhere. Customer-facing pages must keep showing only the customer's own notes.
 
 ## Live admin dashboard
 
