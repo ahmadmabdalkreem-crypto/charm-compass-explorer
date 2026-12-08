@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { paymentMethodSchema, paymentStatusSchema, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
+import { paymentStatusSchema, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
 import { calculateDeliveryFils } from "@/lib/order-pricing";
 import { safeActionError } from "@/lib/safe-error";
 import { hashGuestToken } from "@/lib/order-routing";
+import { checkoutSchema } from "@/lib/checkout-schema";
 
 export type OrderStatus = "new" | "processing" | "delivered" | "cancelled";
 
@@ -46,17 +47,6 @@ const ORDER_SELECT =
 export function mapOrder(row: any): OrderDTO {
   return { ...row, items: row.order_items ?? [] } as OrderDTO;
 }
-
-const checkoutSchema = z.object({
-  customer_name: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(8).max(24),
-  area: z.string().trim().min(2).max(120),
-  block: z.string().trim().min(1).max(40),
-  street: z.string().trim().min(1).max(160),
-  house: z.string().trim().min(1).max(40),
-  notes: z.string().trim().max(500).optional(),
-  payment_method: paymentMethodSchema,
-});
 
 export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

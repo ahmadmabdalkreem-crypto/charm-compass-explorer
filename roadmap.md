@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Make every checkout and payment field mandatory, with inline errors that block navigation and submission.
+- [x] Rebuild the payment page in the original store's order — points, delivery method, then payment — and verify it on phone and desktop.
+
 - [x] Move payment selection to a separate store page, preserve checkout details during navigation, and verify guest submission.
 
 - [x] Verify guest and account orders appear in admin, with refresh and clear loading errors.

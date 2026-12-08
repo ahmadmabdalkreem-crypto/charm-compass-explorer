@@ -2,6 +2,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CreditCard, Wallet, ShieldCheck, ShoppingBag, Truck, Lock } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCheckoutDraft } from "@/lib/checkout-draft";
+import { toast } from "sonner";
+import {
+  checkoutValuesFromForm,
+  focusFirstCheckoutError,
+  validateCheckoutFields,
+  type CheckoutFieldErrors,
+  type CheckoutFieldName,
+} from "@/lib/checkout-fields";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useLang, formatKWD } from "@/lib/i18n";
@@ -35,6 +43,7 @@ function CheckoutPage() {
   const { draft, setDraft } = useCheckoutDraft();
   const checkoutForm = useRef<HTMLFormElement>(null);
   const [cardMethod, setCardMethod] = useState<"knet" | "card">("knet");
+  const [errors, setErrors] = useState<CheckoutFieldErrors>({});
   const { lines, subtotal, delivery, total, count, loading: cartLoading } = useCart();
 
   useEffect(() => {
@@ -50,6 +59,13 @@ function CheckoutPage() {
     setCardMethod(method);
     const form = checkoutForm.current;
     if (!form) return;
+    const nextErrors = validateCheckoutFields(checkoutValuesFromForm(form), t);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      focusFirstCheckoutError(form, nextErrors);
+      toast.error(t("أكمل الحقول المطلوبة أولًا.", "Complete the required fields first."));
+      return;
+    }
     const data = new FormData(form);
     setDraft({
       customer_name: String(data.get("name") ?? ""),
@@ -107,13 +123,28 @@ function CheckoutPage() {
         </div>
       ) : (
         <section className="container-page py-10 md:py-14">
-          <form ref={checkoutForm} onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-3">
+          <form
+            ref={checkoutForm}
+            onSubmit={onSubmit}
+            noValidate
+            onChange={(event) => {
+              const name = event.target instanceof HTMLElement ? event.target.getAttribute("name") : null;
+              if (!name) return;
+              setErrors((current) => {
+                if (!current[name as CheckoutFieldName]) return current;
+                const next = { ...current };
+                delete next[name as CheckoutFieldName];
+                return next;
+              });
+            }}
+            className="grid gap-8 lg:grid-cols-3"
+          >
             <div className="space-y-6 lg:col-span-2">
               <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("معلومات التواصل", "Contact details")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Field label={t("الاسم الكامل", "Full name")} name="name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={defaultName} />
-                  <Field label={t("رقم الهاتف", "Phone number")} name="phone" type="tel" required minLength={8} maxLength={24} placeholder="+965 ..." dir="ltr" autoComplete="tel" inputMode="tel" defaultValue={defaultPhone} />
+                  <Field label={t("الاسم الكامل", "Full name")} name="name" required error={errors.name} minLength={2} maxLength={120} autoComplete="name" defaultValue={defaultName} />
+                  <Field label={t("رقم الهاتف", "Phone number")} name="phone" type="tel" required error={errors.phone} minLength={8} maxLength={24} placeholder="+965 ..." dir="ltr" autoComplete="tel" inputMode="tel" defaultValue={defaultPhone} />
                 </div>
               </div>
 
@@ -122,14 +153,15 @@ function CheckoutPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <label htmlFor="checkout-area" className="mb-1.5 block text-xs text-muted-foreground">{t("المنطقة", "Area")} <span className="text-destructive">*</span></label>
-                    <select id="checkout-area" name="area" required autoComplete="address-level2" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold">
+                    <select id="checkout-area" name="area" required aria-required="true" aria-invalid={Boolean(errors.area)} autoComplete="address-level2" className={`w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold ${errors.area ? "border-destructive" : "border-border"}`}>
                       <option value="">{t("اختر المنطقة", "Select area")}</option>
                       {AREAS.map((area) => <option key={area} value={area}>{area}</option>)}
                     </select>
+                    {errors.area && <p className="mt-1 text-xs text-destructive">{errors.area}</p>}
                   </div>
-                  <Field label={t("القطعة", "Block")} name="block" required maxLength={40} autoComplete="off" />
-                  <Field label={t("الشارع", "Street")} name="street" required maxLength={160} autoComplete="address-line1" />
-                  <Field label={t("رقم المنزل", "House number")} name="house" required maxLength={40} autoComplete="off" />
+                  <Field label={t("القطعة", "Block")} name="block" required error={errors.block} maxLength={40} autoComplete="off" />
+                  <Field label={t("الشارع", "Street")} name="street" required error={errors.street} maxLength={160} autoComplete="address-line1" />
+                  <Field label={t("رقم المنزل", "House number")} name="house" required error={errors.house} maxLength={40} autoComplete="off" />
                   <Field label={t("ملاحظات (اختياري)", "Notes (optional)")} name="notes" maxLength={500} placeholder={t("علامة مميزة، طابق…", "Landmark, floor…")} as="textarea" />
                 </div>
               </div>
@@ -217,6 +249,7 @@ function Field({
   name,
   type = "text",
   required,
+  error,
   placeholder,
   minLength,
   maxLength,
@@ -232,6 +265,7 @@ function Field({
   name: string;
   type?: string;
   required?: boolean;
+  error?: string;
   placeholder?: string;
   minLength?: number;
   maxLength?: number;
@@ -244,7 +278,7 @@ function Field({
   as?: "input" | "textarea";
 }) {
   const id = useId();
-  const className = "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold";
+  const className = `w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold ${error ? "border-destructive" : "border-border"}`;
   const controlled = value !== undefined;
   return (
     <div className={as === "textarea" ? "md:col-span-2" : undefined}>
@@ -257,6 +291,8 @@ function Field({
           id={id}
           name={name}
           required={required}
+          aria-required={required}
+          aria-invalid={Boolean(error)}
           placeholder={placeholder}
           maxLength={maxLength}
           rows={3}
@@ -269,6 +305,8 @@ function Field({
           name={name}
           type={type}
           required={required}
+          aria-required={required}
+          aria-invalid={Boolean(error)}
           placeholder={placeholder}
           minLength={minLength}
           maxLength={maxLength}
@@ -281,6 +319,7 @@ function Field({
           className={className}
         />
       )}
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   );
 }
