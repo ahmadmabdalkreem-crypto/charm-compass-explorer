@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Improve brand browsing, product clarity, cart summaries, and checkout orientation without changing payment rules.
+- [x] Verify the complete browsing-to-checkout experience on phone and desktop.
+
 - [x] Inspect uploaded archive and preserve existing accounts, catalog, and admin authorization.
 - [x] Add Cloud-backed orders, order items, checkout, and order confirmation.
 - [x] Merge order statistics, order status management, and customer reporting into `/admin`.

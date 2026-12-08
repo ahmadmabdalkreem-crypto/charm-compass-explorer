@@ -122,13 +122,13 @@ function ProductsPage() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-border/60">
+      <section className="relative isolate overflow-hidden border-b border-border/60">
         <div className="absolute inset-0 -z-10">
           <img src={productsHero} alt="" className="h-full w-full object-cover opacity-40" width={1920} height={900} />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/40" />
         </div>
         <div className="container-page py-8 sm:py-12">
-          <div className="text-xs uppercase tracking-widest text-gold">{t("سلة التسوق", "Catalog")}</div>
+          <div className="text-xs uppercase tracking-widest text-gold">{t("تصفّح التشكيلة", "Catalog")}</div>
           <h1 className="mt-2 font-display text-4xl md:text-6xl">{t("كل المنتجات", "All products")}</h1>
           <p className="mt-3 max-w-xl text-sm text-muted-foreground md:text-base">
             {t(

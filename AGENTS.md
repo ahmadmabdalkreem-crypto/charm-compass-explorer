@@ -20,3 +20,7 @@ Shoppers must be able to buy without an account, so the cart lives in browser st
 visitors and guest orders go through a public server function that re-reads prices from the
 database — anonymous sign-ins are not available on Lovable Cloud, so a session cannot be
 minted for a visitor.
+
+## Shopping orientation
+
+Use the shared ShoppingSteps component on cart and checkout pages to keep navigation consistent without introducing sign-in or checkout gates.

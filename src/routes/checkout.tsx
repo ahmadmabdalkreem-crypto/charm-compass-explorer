@@ -11,6 +11,7 @@ import { useCart } from "@/hooks/use-cart";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
 import cartHero from "@/assets/cart-hero.jpg";
+import { ShoppingSteps } from "@/components/site/ShoppingSteps";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -167,12 +168,13 @@ function CheckoutPage() {
       <section className="relative overflow-hidden border-b border-border/50">
         <img src={cartHero} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-background/45" />
-        <div className="container-page relative py-10 sm:py-14 md:py-20">
+        <div className="container-page relative py-6 sm:py-10">
+          <ShoppingSteps current="checkout" />
           <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 px-4 py-1.5 text-xs text-gold">
             <ShoppingBag className="h-3.5 w-3.5" /> {t("إتمام الطلب", "Checkout")}
           </span>
           <h1 className="mt-4 font-display text-4xl md:text-5xl">{t("خطوة أخيرة لتوصيل طلبك", "One last step before delivery")}</h1>
-          <p className="mt-3 max-w-xl text-sm text-muted-foreground md:text-base">{t("راجع اختياراتك وأدخل عنوان التوصيل بكل سهولة وأمان.", "Review your items and enter your delivery address securely.")}</p>
+          <p className="mt-3 max-w-xl text-sm text-muted-foreground md:text-base">{t("راجع اختياراتك وأدخل عنوان التوصيل. لا تحتاج إلى إنشاء حساب.", "Review your items and enter your delivery address. No account needed.")}</p>
           <div className="mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><Truck className="h-4 w-4 text-gold" /> {t("توصيل مجاني عند 20 د.ك", "Free delivery at 20 KWD")}</span>
             <span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4 text-gold" /> {t("بياناتك محمية", "Your details are protected")}</span>
@@ -302,7 +304,7 @@ function CheckoutPage() {
             </div>
 
             <aside className="h-fit self-start rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6 lg:sticky lg:top-28">
-              <h3 className="text-lg">{t("ملخص الطلب", "Order summary")}</h3>
+              <div className="flex items-center justify-between gap-2"><h3 className="text-lg">{t("ملخص الطلب", "Order summary")}</h3><Link to="/cart" className="inline-flex min-h-11 items-center text-xs text-gold hover:underline">{t("تعديل السلة", "Edit cart")}</Link></div>
               <div className="mt-4 max-h-64 space-y-2 overflow-auto pe-1 text-sm">
                 {lines.map((line) => (
                   <div key={line.key} className="flex justify-between gap-3">

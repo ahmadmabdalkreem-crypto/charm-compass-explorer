@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2, Truck, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { useCart, type CartLine } from "@/hooks/use-cart";
 import { img } from "@/lib/images";
 import { FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
+import { ShoppingSteps } from "@/components/site/ShoppingSteps";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { lang, t } = useLang();
-  const { lines, loading, subtotal, delivery, isGuest, setQty, remove } = useCart();
+  const { lines, count, loading, subtotal, delivery, isGuest, setQty, remove } = useCart();
   const [busyLine, setBusyLine] = useState<string | null>(null);
 
   async function mutateLine(line: CartLine, action: () => Promise<unknown>, failureMessage: string) {
@@ -50,7 +51,13 @@ function CartPage() {
 
   return (
     <div className="container-page py-8 sm:py-12">
-      <h1 className="font-display text-4xl">{t("سلة التسوق", "Your cart")}</h1>
+      <ShoppingSteps current="cart" />
+      <div className="flex items-center justify-between gap-3">
+        <div><h1 className="font-display text-3xl sm:text-4xl">{t("سلة التسوق", "Your cart")}</h1>
+          {!!lines.length && <p className="mt-2 text-sm text-muted-foreground">{t(`${count} قطعة في سلتك`, `${count} items in your cart`)}</p>}
+        </div>
+        <Link to="/products" className="inline-flex min-h-11 shrink-0 items-center gap-2 text-xs font-medium text-gold hover:underline"><ShoppingBag className="h-4 w-4" />{t("متابعة التسوّق", "Keep shopping")}</Link>
+      </div>
       {!lines.length ? (
         <div className="mt-10 rounded-2xl border border-border p-10 text-center">
           <p className="text-muted-foreground">{t("سلتك فارغة", "Your cart is empty")}</p>
@@ -131,7 +138,7 @@ function CartPage() {
               </div>
             ))}
           </div>
-          <div className="h-fit rounded-2xl border border-border/60 bg-card/40 p-6">
+          <div className="h-fit rounded-2xl border border-border/60 bg-card p-5 sm:p-6 lg:sticky lg:top-32">
             <h2 className="text-lg font-semibold">{t("ملخص الطلب", "Order summary")}</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
@@ -147,11 +154,10 @@ function CartPage() {
                 <dd>{formatKWD(subtotal + delivery, lang)}</dd>
               </div>
             </dl>
-            {!freeShipping && (
-              <p className="mt-3 text-xs text-muted-foreground">
-                {t(`أضف ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} للحصول على توصيل مجاني`, `Add ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} for free delivery`)}
-              </p>
-            )}
+            <div className="mt-5 rounded-xl bg-accent/50 p-3">
+              <p className="flex items-start gap-2 text-xs leading-5 text-accent-foreground"><Truck className="mt-0.5 h-4 w-4 shrink-0" />{freeShipping ? t("طلبك مؤهل للتوصيل المجاني", "Your order qualifies for free delivery") : t(`أضف ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} للحصول على توصيل مجاني`, `Add ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} for free delivery`)}</p>
+              <div role="progressbar" aria-label={t("التقدم نحو التوصيل المجاني", "Progress toward free delivery")} aria-valuemin={0} aria-valuemax={FREE_DELIVERY_THRESHOLD_FILS} aria-valuenow={Math.min(subtotal, FREE_DELIVERY_THRESHOLD_FILS)} className="mt-3 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-gold transition-all motion-reduce:transition-none" style={{ width: `${Math.min(100, subtotal / FREE_DELIVERY_THRESHOLD_FILS * 100)}%` }} /></div>
+            </div>
             <Link to="/checkout" className="mt-6 block w-full rounded-full bg-gold px-6 py-3 text-center text-sm font-semibold text-gold-foreground hover:opacity-90">
               {t("إكمال الطلب", "Proceed to checkout")}
             </Link>

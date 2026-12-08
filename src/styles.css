@@ -92,6 +92,29 @@
   html[dir="rtl"] body {
     font-feature-settings: "ss01";
   }
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  button:not(:disabled), select, a {
+    cursor: pointer;
+  }
+}
+
+/* Keep phone fields readable and avoid automatic focus zoom on iOS. */
+@media (max-width: 639px) {
+  input:not([type="radio"]):not([type="checkbox"]), select, textarea {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @utility container-page {

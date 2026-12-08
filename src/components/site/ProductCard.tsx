@@ -19,7 +19,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
   const navigate = useNavigate();
   const wishFn = useServerFn(toggleWishlist);
   const getWishlistFn = useServerFn(getWishlist);
-  const { add } = useCart();
+  const { add, lines } = useCart();
   const [wishBusy, setWishBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const { data: wishlist = [] } = useQuery({
@@ -29,6 +29,8 @@ export function ProductCard({ product }: { product: ProductDTO }) {
   });
   const isSaved = wishlist.some((item) => item.product_id === product.id);
   const name = lang === "ar" ? product.name_ar : product.name_en;
+  const quantityInCart = lines.find((line) => line.product_id === product.id)?.quantity ?? 0;
+  const size = lang === "ar" ? product.size_ar : product.size_en;
 
   const discount = product.compare_at_fils
     ? Math.round((1 - product.price_fils / product.compare_at_fils) * 100)
@@ -138,6 +140,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           {lang === "ar" ? product.brand_name_ar : product.brand_name_en}
         </div>
         <h3 className="mt-1 text-sm font-semibold leading-snug">{name}</h3>
+        {size && <p className="mt-1 text-xs leading-5 text-muted-foreground">{size}</p>}
         <div className="mt-3 flex flex-1 flex-col justify-end gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <div className="text-base font-bold text-foreground">{formatKWD(product.price_fils, lang)}</div>
@@ -161,6 +164,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
             {adding ? t("جارٍ الإضافة…", "Adding…") : t("أضف", "Add")}
           </button>
         </div>
+        {quantityInCart > 0 && <Link to="/cart" className="relative z-10 mt-3 inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-accent px-2 text-xs font-medium text-accent-foreground hover:underline" aria-live="polite">{t(`${quantityInCart} في السلة · عرض السلة`, `${quantityInCart} in cart · View cart`)}</Link>}
       </div>
     </article>
   );
