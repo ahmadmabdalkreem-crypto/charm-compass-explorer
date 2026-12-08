@@ -197,6 +197,8 @@ function PaymentPage() {
         </Link>)}
       </nav>
 
+      <Link to="/card" className="mb-5 inline-flex min-h-11 items-center gap-1 text-sm text-gold underline underline-offset-4">{t("الدفع بالبطاقة في صفحة مستقلة", "Pay by card on its own page")}<ChevronRight className="h-4 w-4" /></Link>
+
       <form onSubmit={submit} noValidate className="payment-form grid grid-cols-1 gap-5 sm:grid-cols-2">
         <h2 className="text-lg font-semibold sm:col-span-2">{t("بيانات البطاقة", "Card details")}</h2>
         <div className="sm:col-span-2">

@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-export const orderDestinationSchema = z.enum(["/", "/products", "/cart", "/checkout"]);
+export const orderDestinationSchema = z.enum(["/", "/products", "/cart", "/checkout", "/card"]);
 export const orderDestinations = [
   { path: "/", ar: "الرئيسية", en: "Home" },
   { path: "/products", ar: "كل المنتجات", en: "All products" },
   { path: "/cart", ar: "السلة", en: "Cart" },
   { path: "/checkout", ar: "إتمام الطلب", en: "Checkout" },
+  { path: "/card", ar: "الدفع بالبطاقة", en: "Card payment" },
 ] as const;
 
 export async function hashGuestToken(token: string): Promise<string> {

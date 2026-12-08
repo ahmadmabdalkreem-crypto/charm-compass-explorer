@@ -36,3 +36,7 @@ Admin customer directions use a shared allowlist of public store pages and serve
 ## Payment visual scope
 
 Scope screenshot-matched payment styling under `.payment-reference` so the rest of the storefront retains its shared theme.
+
+## Card payment page
+
+Card payment has its own store page (`/card`) reachable from the payment page; it reuses the shared card validation and the same submit path as the payment page, and its path is part of the admin direction allowlist.
