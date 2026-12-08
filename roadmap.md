@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Move payment selection to a separate store page, preserve checkout details during navigation, and verify guest submission.
+
 - [x] Verify guest and account orders appear in admin, with refresh and clear loading errors.
 - [x] Let admins direct waiting customers to an allowed store page, secured for guests and verified end to end.
 

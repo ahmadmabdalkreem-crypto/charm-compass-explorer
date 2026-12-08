@@ -27,7 +27,7 @@ Use the shared ShoppingSteps component on cart and checkout pages to keep naviga
 
 ## Payment selection presentation
 
-Use a controlled Radix dialog for payment details so selection opens an accessible, store-branded window without changing order submission or imitating a bank page.
+Payment method selection navigates to the separate /payment store page. Keep delivery draft in a root-mounted React context across navigation, never persist full card details, and submit from the payment page without changing server-side pricing or verification rules.
 
 ## Customer direction
 

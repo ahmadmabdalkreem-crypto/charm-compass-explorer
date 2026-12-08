@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LangProvider } from "@/lib/i18n";
 import { Header } from "@/components/site/Header";
+import { CheckoutDraftProvider } from "@/lib/checkout-draft";
 import { Footer } from "@/components/site/Footer";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -118,6 +119,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LangProvider>
+        <CheckoutDraftProvider>
         <AuthSync />
         <div className="flex min-h-screen flex-col">
           <a
@@ -134,6 +136,7 @@ function RootComponent() {
           <div className="h-[calc(5rem+env(safe-area-inset-bottom))] lg:hidden" aria-hidden="true" />
         </div>
         <Toaster theme="dark" position="top-center" richColors />
+        </CheckoutDraftProvider>
       </LangProvider>
     </QueryClientProvider>
   );
