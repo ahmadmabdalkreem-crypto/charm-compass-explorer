@@ -6,7 +6,7 @@ import { isAwaitingVerification, orderPaymentBrand, splitOrderNotes } from "@/li
 import { useLang, formatKWD } from "@/lib/i18n";
 
 export const Route = createFileRoute("/order-confirmation")({
-  validateSearch: z.object({ id: z.string().uuid() }),
+  validateSearch: z.object({ id: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "حالة طلبك — الروضتين" },
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/order-confirmation")({
 function OrderConfirmationPage() {
   const { id } = Route.useSearch();
   const { lang, t } = useLang();
-  const { order, user, hydrated, authLoading, isLoading, statusError, guestOrder } = useOrderWatch(id);
+  const { order, user, hydrated, authLoading, isLoading, statusError, guestOrder } = useOrderWatch(id ?? "");
 
   if (!hydrated || authLoading || (user && isLoading)) {
     return <div className="container-page py-24 text-center text-muted-foreground">{t("جارٍ تحميل تفاصيل طلبك…", "Loading your order…")}</div>;

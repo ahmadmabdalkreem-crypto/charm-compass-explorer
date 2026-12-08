@@ -21,12 +21,12 @@ export function useOrderWatch(id: string) {
   const { data: serverOrder, isLoading } = useQuery({
     queryKey: ["order", id, user?.id],
     queryFn: () => getOrderFn({ data: { id } }),
-    enabled: !!user,
+    enabled: !!user && !!id,
     refetchInterval: 3000,
   });
 
   // A guest order was placed without an account: it is kept in this tab only.
-  const guestOrder = hydrated && !user ? loadGuestOrder(id) : null;
+  const guestOrder = hydrated && !user && id ? loadGuestOrder(id) : null;
   const { data: guestStatus, isError: statusError } = useQuery({
     queryKey: ["guest-order-status", id],
     queryFn: () => guestStatusFn({ data: { id, token: guestOrder!.guest_token! } }),
