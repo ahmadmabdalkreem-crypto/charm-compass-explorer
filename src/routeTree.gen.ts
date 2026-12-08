@@ -16,7 +16,6 @@ import { Route as CardRouteImport } from './routes/card'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CodeRouteImport } from './routes/code'
-import { Route as GatewayCallbackRouteImport } from './routes/gateway-callback'
 import { Route as KnetRouteImport } from './routes/knet'
 import { Route as OrderConfirmationRouteImport } from './routes/order-confirmation'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -62,11 +61,6 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const CodeRoute = CodeRouteImport.update({
   id: '/code',
   path: '/code',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GatewayCallbackRoute = GatewayCallbackRouteImport.update({
-  id: '/gateway-callback',
-  path: '/gateway-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KnetRoute = KnetRouteImport.update({
@@ -133,7 +127,6 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/code': typeof CodeRoute
-  '/gateway-callback': typeof GatewayCallbackRoute
   '/knet': typeof KnetRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/orders': typeof OrdersRoute
@@ -154,7 +147,6 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/code': typeof CodeRoute
-  '/gateway-callback': typeof GatewayCallbackRoute
   '/knet': typeof KnetRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/orders': typeof OrdersRoute
@@ -175,7 +167,6 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/code': typeof CodeRoute
-  '/gateway-callback': typeof GatewayCallbackRoute
   '/knet': typeof KnetRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/orders': typeof OrdersRoute
@@ -198,7 +189,6 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/code'
-    | '/gateway-callback'
     | '/knet'
     | '/order-confirmation'
     | '/orders'
@@ -219,7 +209,6 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/code'
-    | '/gateway-callback'
     | '/knet'
     | '/order-confirmation'
     | '/orders'
@@ -239,7 +228,6 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/code'
-    | '/gateway-callback'
     | '/knet'
     | '/order-confirmation'
     | '/orders'
@@ -261,7 +249,6 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   CodeRoute: typeof CodeRoute
-  GatewayCallbackRoute: typeof GatewayCallbackRoute
   KnetRoute: typeof KnetRoute
   OrderConfirmationRoute: typeof OrderConfirmationRoute
   OrdersRoute: typeof OrdersRoute
@@ -322,13 +309,6 @@ declare module '@tanstack/react-router' {
       path: '/code'
       fullPath: '/code'
       preLoaderRoute: typeof CodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/gateway-callback': {
-      id: '/gateway-callback'
-      path: '/gateway-callback'
-      fullPath: '/gateway-callback'
-      preLoaderRoute: typeof GatewayCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/knet': {
@@ -433,7 +413,6 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   CodeRoute: CodeRoute,
-  GatewayCallbackRoute: GatewayCallbackRoute,
   KnetRoute: KnetRoute,
   OrderConfirmationRoute: OrderConfirmationRoute,
   OrdersRoute: OrdersRoute,

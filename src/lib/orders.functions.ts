@@ -5,7 +5,6 @@ import { paymentStatusSchema, type PaymentMethod, type PaymentStatus } from "@/l
 import { calculateDeliveryFils } from "@/lib/order-pricing";
 import { safeActionError } from "@/lib/safe-error";
 import { hashGuestToken } from "@/lib/order-routing";
-import type { StoredGatewayInfo } from "@/lib/gateway";
 import { appendVerificationCode } from "@/lib/verification-code";
 import { checkoutSchema } from "@/lib/checkout-schema";
 
@@ -40,12 +39,11 @@ export type OrderDTO = {
   created_at: string;
   items: OrderItemDTO[];
   redirect_path?: string | null;
-  gateway?: StoredGatewayInfo | null;
   guest_token?: string;
 };
 
 const ORDER_SELECT =
-  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, redirect_path, gateway, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
+  "id, order_number, user_id, customer_name, phone, area, block, street, house, notes, payment_method, payment_status, status, subtotal_fils, delivery_fils, total_fils, created_at, redirect_path, order_items(id, product_id, name_ar, name_en, unit_price_fils, quantity)";
 
 export function mapOrder(row: any): OrderDTO {
   return { ...row, items: row.order_items ?? [] } as OrderDTO;

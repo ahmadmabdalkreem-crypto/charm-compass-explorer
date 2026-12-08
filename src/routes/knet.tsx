@@ -17,7 +17,6 @@ import {
   type CardFieldName,
 } from "@/lib/card-validation";
 import { createOrder, createGuestOrder } from "@/lib/orders.functions";
-import { startGatewayPayment, startGuestGatewayPayment } from "@/lib/gateway.functions";
 import { saveGuestOrder } from "@/lib/guest-order";
 import { useLang, formatKWD } from "@/lib/i18n";
 import visaImage from "@/assets/payment/visa.png.asset.json";
@@ -48,8 +47,6 @@ function KnetPage() {
   const { lines, total, delivery, loading, isGuest } = useCart();
   const place = useServerFn(createOrder);
   const placeGuest = useServerFn(createGuestOrder);
-  const startGatewayFn = useServerFn(startGatewayPayment);
-  const startGuestGatewayFn = useServerFn(startGuestGatewayPayment);
   const [card, setCard] = useState({ holder: "", number: "", expiry: "", cvv: "" });
   const [errors, setErrors] = useState<CardFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -92,17 +89,6 @@ function KnetPage() {
       setErrors({});
       await qc.invalidateQueries({ queryKey: ["cart"] });
       void qc.invalidateQueries({ queryKey: ["admin-orders"] });
-      try {
-        const started = isGuest
-          ? await startGuestGatewayFn({ data: { id: order.id, token: order.guest_token } })
-          : await startGatewayFn({ data: { id: order.id } });
-        if (started.configured && started.url) {
-          window.location.href = started.url;
-          return;
-        }
-      } catch {
-        // The manual verification flow still applies when the gateway is unreachable.
-      }
       void navigate({ to: "/waiting", search: { id: order.id } });
     } catch {
       toast.error(t("تعذر تأكيد الطلب. تحقق من بياناتك وحاول مرة أخرى.", "Could not place your order. Check your details and try again."));
