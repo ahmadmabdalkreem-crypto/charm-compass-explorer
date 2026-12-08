@@ -1,5 +1,32 @@
 export type CatalogSort = "featured" | "price-asc" | "price-desc" | "name";
 
+export type CatalogSearch = {
+  brand?: string | undefined;
+  q?: string | undefined;
+  sort?: CatalogSort | undefined;
+  focus?: "search" | undefined;
+};
+
+/** Router search values are JSON-decoded, so a size query can be a number. */
+export function parseCatalogSearch(search: Record<string, unknown>): CatalogSearch {
+  // Explicit undefined values replace invalid raw values when Router merges
+  // this result with the original search; omitting a key would preserve it.
+  const result: CatalogSearch = { brand: undefined, q: undefined, sort: undefined, focus: undefined };
+  if (typeof search["brand"] === "string" && search["brand"].trim()) {
+    result.brand = search["brand"].trim();
+  }
+  const query = search["q"];
+  if (typeof query === "string") result.q = query;
+  else if (typeof query === "number" && Number.isFinite(query)) result.q = String(query);
+
+  const sort = search["sort"];
+  if (sort === "featured" || sort === "price-asc" || sort === "price-desc" || sort === "name") {
+    result.sort = sort;
+  }
+  if (search["focus"] === "search") result.focus = "search";
+  return result;
+}
+
 export type CatalogViewProduct = {
   slug: string;
   name_ar: string;

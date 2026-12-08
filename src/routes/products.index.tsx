@@ -3,12 +3,11 @@ import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef } from "react";
 import { Search, X } from "lucide-react";
-import { z } from "zod";
 import { listBrands, listProducts } from "@/lib/catalog.functions";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useLang } from "@/lib/i18n";
 import productsHero from "@/assets/products-hero.jpg";
-import { filterAndSortProducts, type CatalogSort } from "@/lib/catalog-view";
+import { filterAndSortProducts, parseCatalogSearch, type CatalogSort } from "@/lib/catalog-view";
 
 const brandsQO = queryOptions({ queryKey: ["brands"], queryFn: () => listBrands() });
 const productsQO = (brand?: string) =>
@@ -16,15 +15,6 @@ const productsQO = (brand?: string) =>
     queryKey: ["products", { brand: brand ?? null }],
     queryFn: () => listProducts({ data: brand ? { brand } : {} }),
   });
-
-const sortSchema = z.enum(["featured", "price-asc", "price-desc", "name"]);
-
-const searchSchema = z.object({
-  brand: z.string().optional(),
-  q: z.string().optional(),
-  sort: sortSchema.optional(),
-  focus: z.literal("search").optional(),
-});
 
 export const Route = createFileRoute("/products/")({
   head: () => ({
@@ -37,7 +27,7 @@ export const Route = createFileRoute("/products/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (search) => searchSchema.parse(search),
+  validateSearch: parseCatalogSearch,
   loaderDeps: ({ search: { brand } }) => ({ brand }),
   loader: async ({ context, deps }) => {
     await Promise.all([

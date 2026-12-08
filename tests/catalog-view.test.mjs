@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { filterAndSortProducts } from "../src/lib/catalog-view.ts";
+import { filterAndSortProducts, parseCatalogSearch } from "../src/lib/catalog-view.ts";
 
 const products = [
   { slug: "glass", name_ar: "بلوم زجاج", name_en: "Bloom Glass", brand_name_ar: "بلوم", brand_name_en: "Bloom", size_ar: "750 مل", size_en: "750 ml", price_fils: 2000, sort_order: 2 },
@@ -18,4 +18,26 @@ test("catalog price sorting is ascending and descending without mutating source 
   assert.deepEqual(filterAndSortProducts(products, "", "price-asc").map((product) => product.price_fils), [500, 1000, 2000]);
   assert.deepEqual(filterAndSortProducts(products, "", "price-desc").map((product) => product.price_fils), [2000, 1000, 500]);
   assert.deepEqual(products.map((product) => product.slug), originalOrder);
+});
+
+test("numeric size searches survive the router's JSON decoding", () => {
+  const search = parseCatalogSearch({ q: 200 });
+  assert.equal(search.q, "200");
+  assert.deepEqual(filterAndSortProducts(products, search.q, "featured").map((p) => p.slug), ["mini"]);
+});
+
+test("outdated sort and focus values fall back without losing valid search text", () => {
+  assert.deepEqual(parseCatalogSearch({ q: "أبيار", sort: "outdated", focus: "old" }), {
+    brand: undefined, q: "أبيار", sort: undefined, focus: undefined,
+  });
+});
+
+test("malformed structured search values are ignored independently", () => {
+  const raw = { brand: ["rawdatain"], q: {}, sort: 12, focus: true };
+  assert.deepEqual({ ...raw, ...parseCatalogSearch(raw) }, {
+    brand: undefined, q: undefined, sort: undefined, focus: undefined,
+  });
+  assert.deepEqual(parseCatalogSearch({ brand: "bloom", q: "750", sort: "price-asc", focus: "search" }), {
+    brand: "bloom", q: "750", sort: "price-asc", focus: "search",
+  });
 });

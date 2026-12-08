@@ -11,6 +11,8 @@
 
 ## Routing
 
+Normalize catalog URL values with `parseCatalogSearch` in `catalog-view.ts`; router JSON decoding turns numeric size queries into numbers, so strict string validation breaks search links.
+
 A route file whose name nests under another path segment (for example `products.$slug.tsx` under `products.tsx`) only renders when its parent route renders an outlet, so keep such parents as thin layout routes and put the page content in the matching index route (`products.index.tsx`).
 
 
