@@ -46,3 +46,7 @@ Card payment has its own store page (`/card`) that carries both payment methods 
 ## Verification waiting page
 
 Straight after payment the customer lands on the dedicated waiting page (`/waiting`), named «WAITING» with the Arabic «بانتظار التحقق» line beneath it, which shows the awaiting-verification state and follows admin directions; the order confirmation page keeps the full order details. Both pages share one order watcher so polling and guest access stay identical.
+
+## Admin order presentation
+
+Use `adminOrderDetails` for admin notes and card summaries; never render raw internal payment or verification-code lines, so order details expose only customer notes and the last four card digits.

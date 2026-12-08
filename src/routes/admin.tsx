@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { countsTowardSales, isAwaitingVerification, orderPaymentBrand, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
 import { orderDestinations, orderDestinationSchema } from "@/lib/order-routing";
+import { adminOrderDetails } from "@/lib/admin-order-details";
 import { listBrands, listProducts, type BrandDTO, type ProductDTO } from "@/lib/catalog.functions";
 import {
   checkIsAdmin,
@@ -32,7 +33,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 
@@ -394,10 +395,11 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
         <tbody>
           {orders.map((order) => {
             const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+            const details = adminOrderDetails(order.notes);
             return (
               <tr key={order.id} className="border-t border-border/40 align-top hover:bg-card/30">
                 <td className="p-3"><div className="font-semibold text-gold" dir="ltr">{order.order_number}</div><div className="mt-1 text-[10px] text-muted-foreground">{orderPaymentBrand(order) === "cod" ? t("عند الاستلام", "COD") : orderPaymentBrand(order) === "card" ? t("بطاقة", "Card") : "KNET"}</div></td>
-                <td className="p-3"><div className="font-medium">{order.customer_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{order.phone}</div>{!compact && <div className="mt-1 max-w-48 text-[11px] leading-5 text-muted-foreground">{order.area}، {order.block}، {order.street}، {order.house}</div>}{order.notes && <div className="mt-2 max-w-56 whitespace-pre-wrap break-words rounded-md border border-gold/30 bg-gold/5 p-2 text-[11px] leading-5"><span className="font-semibold text-gold">{t("ملاحظات العميل: ", "Customer notes: ")}</span>{order.notes}</div>}</td>
+                <td className="p-3"><div className="font-medium">{order.customer_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{order.phone}</div>{!compact && <div className="mt-1 max-w-48 text-[11px] leading-5 text-muted-foreground">{order.area}، {order.block}، {order.street}، {order.house}</div>}{details.customerNotes && <div className="mt-2 max-w-56 whitespace-pre-wrap break-words rounded-md border border-gold/30 bg-gold/5 p-2 text-[11px] leading-5"><span className="font-semibold text-gold">{t("ملاحظات العميل: ", "Customer notes: ")}</span>{details.customerNotes}</div>}<AdminOrderDetails order={order} /></td>
                 <td className="p-3">{order.area}</td>
                 <td className="p-3">{itemCount}</td>
                 <td className="p-3 font-semibold">{formatKWD(order.total_fils, lang)}</td>
@@ -429,6 +431,43 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
       </table>
     </div>
   );
+}
+
+function AdminOrderDetails({ order }: { order: OrderDTO }) {
+  const { t, lang } = useLang();
+  const { customerNotes, last4 } = adminOrderDetails(order.notes);
+  const fields = [
+    [t("الاسم", "Name"), order.customer_name],
+    [t("الهاتف", "Phone"), order.phone],
+    [t("المنطقة", "Area"), order.area],
+    [t("القطعة", "Block"), order.block],
+    [t("الشارع", "Street"), order.street],
+    [t("المنزل / المبنى", "House / building"), order.house],
+  ];
+  return <Dialog>
+    <DialogTrigger asChild><Button variant="outline" size="sm" className="mt-3" aria-label={`${t("عرض تفاصيل الطلب", "View order details")} ${order.order_number}`}>{t("عرض التفاصيل", "View details")}</Button></DialogTrigger>
+    <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
+      <DialogHeader><DialogTitle>{t("تفاصيل الطلب", "Order details")} <bdi>{order.order_number}</bdi></DialogTitle></DialogHeader>
+      <section className="min-w-0 space-y-3">
+        <h3 className="font-semibold">{t("بيانات العميل والتوصيل", "Customer and delivery")}</h3>
+        <dl className="grid grid-cols-2 gap-3">
+          {fields.map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border border-border p-3"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 whitespace-pre-wrap break-words"><bdi>{value || "—"}</bdi></dd></div>)}
+        </dl>
+        <div><h3 className="font-semibold">{t("ملاحظات العميل", "Customer notes")}</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm">{customerNotes || t("لا توجد ملاحظات", "No notes")}</p></div>
+      </section>
+      <section className="min-w-0 space-y-3 border-t border-border pt-4">
+        <h3 className="font-semibold">{t("محتويات الطلب", "Order items")}</h3>
+        <ul className="space-y-2">{order.items.map((item) => <li key={item.id} className="min-w-0 rounded-lg bg-muted/40 p-3 text-sm"><p className="break-words">{lang === "ar" ? item.name_ar : item.name_en}</p><p className="mt-1 text-muted-foreground">{item.quantity} × {formatKWD(item.unit_price_fils, lang)} — {formatKWD(item.quantity * item.unit_price_fils, lang)}</p></li>)}</ul>
+        <dl className="space-y-2 text-sm">
+          <div className="flex justify-between gap-3"><dt>{t("المجموع الفرعي", "Subtotal")}</dt><dd>{formatKWD(order.subtotal_fils, lang)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>{t("التوصيل", "Delivery")}</dt><dd>{formatKWD(order.delivery_fils, lang)}</dd></div>
+          <div className="flex justify-between gap-3 font-semibold"><dt>{t("الإجمالي", "Total")}</dt><dd>{formatKWD(order.total_fils, lang)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>{t("طريقة الدفع", "Payment method")}</dt><dd>{orderPaymentBrand(order) === "cod" ? t("عند الاستلام", "Cash on delivery") : orderPaymentBrand(order) === "card" ? t("بطاقة", "Card") : "KNET"}</dd></div>
+          {last4 && <div className="flex justify-between gap-3"><dt>{t("آخر أربعة أرقام من البطاقة", "Last four card digits")}</dt><dd dir="ltr">•••• {last4}</dd></div>}
+        </dl>
+      </section>
+    </DialogContent>
+  </Dialog>;
 }
 
 function CustomerDirection({ order }: { order: OrderDTO }) {
