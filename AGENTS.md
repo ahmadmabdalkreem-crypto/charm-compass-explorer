@@ -1,0 +1,15 @@
+<!-- LOVABLE:BEGIN -->
+> [!IMPORTANT]
+> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
+> published git history — force pushing, or rebasing/amending/squashing commits
+> that are already pushed — as it rewrites history on Lovable's side and the
+> user will likely lose their project history.
+>
+> Commits you push to the connected branch sync back to Lovable and show up in
+> the editor, so keep the branch in a working state.
+<!-- LOVABLE:END -->
+
+## Routing
+
+A route file whose name nests under another path segment (for example `products.$slug.tsx` under `products.tsx`) only renders when its parent route renders an outlet, so keep such parents as thin layout routes and put the page content in the matching index route (`products.index.tsx`).
+
