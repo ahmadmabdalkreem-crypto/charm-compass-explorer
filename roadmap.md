@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add a dedicated «بانتظار التحقق» page opened straight after payment, with live status and admin directions, verified on phone and desktop.
+
 - [x] Add a standalone card payment page (`/card`) reachable from the payment page, with required card fields and the same awaiting-verification submit, verified on phone and desktop.
 
 - [x] Add the exact payment logo images from the supplied reference and verify their display.

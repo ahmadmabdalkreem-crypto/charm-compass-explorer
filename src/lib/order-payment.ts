@@ -14,6 +14,19 @@ export function isAwaitingVerification(order: {
   return order.payment_method !== "cod" && order.payment_status === "pending";
 }
 
+export type VerificationStage = "awaiting" | "verified" | "failed" | "cash";
+
+/** What the waiting page shows for an order: still checking, done, rejected, or cash. */
+export function verificationStage(order: {
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+}): VerificationStage {
+  if (order.payment_method === "cod") return "cash";
+  if (order.payment_status === "paid") return "verified";
+  if (order.payment_status === "failed") return "failed";
+  return "awaiting";
+}
+
 export function countsTowardSales(order: {
   status: "new" | "processing" | "delivered" | "cancelled";
   payment_method: PaymentMethod;

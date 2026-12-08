@@ -20,6 +20,7 @@ import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as StoryRouteImport } from './routes/story'
+import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as BrandsBrandRouteImport } from './routes/brands.$brand'
 import { Route as ProductsIndexRouteImport } from './routes/products.index'
@@ -80,6 +81,11 @@ const StoryRoute = StoryRouteImport.update({
   path: '/story',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerificationRoute = VerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/payment': typeof PaymentRoute
   '/products': typeof ProductsRouteWithChildren
   '/story': typeof StoryRoute
+  '/verification': typeof VerificationRoute
   '/wishlist': typeof WishlistRoute
   '/brands/$brand': typeof BrandsBrandRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
   '/story': typeof StoryRoute
+  '/verification': typeof VerificationRoute
   '/wishlist': typeof WishlistRoute
   '/brands/$brand': typeof BrandsBrandRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/payment': typeof PaymentRoute
   '/products': typeof ProductsRouteWithChildren
   '/story': typeof StoryRoute
+  '/verification': typeof VerificationRoute
   '/wishlist': typeof WishlistRoute
   '/brands/$brand': typeof BrandsBrandRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/products'
     | '/story'
+    | '/verification'
     | '/wishlist'
     | '/brands/$brand'
     | '/products/$slug'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/payment'
     | '/story'
+    | '/verification'
     | '/wishlist'
     | '/brands/$brand'
     | '/products/$slug'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/products'
     | '/story'
+    | '/verification'
     | '/wishlist'
     | '/brands/$brand'
     | '/products/$slug'
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   PaymentRoute: typeof PaymentRoute
   ProductsRoute: typeof ProductsRouteWithChildren
   StoryRoute: typeof StoryRoute
+  VerificationRoute: typeof VerificationRoute
   WishlistRoute: typeof WishlistRoute
   BrandsBrandRoute: typeof BrandsBrandRoute
 }
@@ -300,6 +313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/verification': {
+      id: '/verification'
+      path: '/verification'
+      fullPath: '/verification'
+      preLoaderRoute: typeof VerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wishlist': {
       id: '/wishlist'
       path: '/wishlist'
@@ -357,6 +377,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentRoute: PaymentRoute,
   ProductsRoute: ProductsRouteWithChildren,
   StoryRoute: StoryRoute,
+  VerificationRoute: VerificationRoute,
   WishlistRoute: WishlistRoute,
   BrandsBrandRoute: BrandsBrandRoute,
 }

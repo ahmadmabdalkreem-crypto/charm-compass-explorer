@@ -40,3 +40,7 @@ Scope screenshot-matched payment styling under `.payment-reference` so the rest 
 ## Card payment page
 
 Card payment has its own store page (`/card`) reachable from the payment page; it reuses the shared card validation and the same submit path as the payment page, and its path is part of the admin direction allowlist.
+
+## Verification waiting page
+
+Straight after payment the customer lands on the dedicated waiting page (`/verification`), which shows the awaiting-verification state and follows admin directions; the order confirmation page keeps the full order details. Both pages share one order watcher so polling and guest access stay identical.
