@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CreditCard, Wallet, ShieldCheck, ShoppingBag, Truck, Lock } from "lucide-react";
+import { Wallet, ShieldCheck, ShoppingBag, Truck, Lock } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCheckoutDraft } from "@/lib/checkout-draft";
 import { toast } from "sonner";
@@ -15,6 +15,9 @@ import { useCart } from "@/hooks/use-cart";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
 import cartHero from "@/assets/cart-hero.jpg";
+import knetImage from "@/assets/payment/knet.png.asset.json";
+import visaImage from "@/assets/payment/visa.png.asset.json";
+import mastercardImage from "@/assets/payment/mastercard.png.asset.json";
 import { ShoppingSteps } from "@/components/site/ShoppingSteps";
 
 export const Route = createFileRoute("/checkout")({
@@ -184,13 +187,16 @@ function CheckoutPage() {
                   </div>
                   <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "knet" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
                     <input type="radio" name="payment_method" value="knet" checked={cardMethod === "knet"} onClick={() => goToPayment("knet")} onChange={() => setCardMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
-                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${cardMethod === "knet" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
-                    <div><div className="text-sm font-semibold">KNET</div><div className="mt-1 text-xs text-muted-foreground">{t("بطاقة كي نت المحلية", "Local KNET card")}</div></div>
+                    <span className="grid h-10 w-16 shrink-0 place-items-center rounded-lg bg-card px-2"><img src={knetImage.url} alt="KNET" width={72} height={52} loading="lazy" className="h-8 w-auto object-contain" /></span>
+                    <div className="text-sm font-semibold">{t("بطاقة كي نت المحلية", "Local KNET card")}</div>
                   </label>
                   <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "card" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
                     <input type="radio" name="payment_method" value="card" checked={cardMethod === "card"} onClick={() => goToPayment("card")} onChange={() => setCardMethod("card")} className="h-4 w-4 shrink-0 accent-gold" />
-                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${cardMethod === "card" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
-                    <div><div className="text-sm font-semibold">{t("بطاقة بنكية", "Bank card")}</div><div className="mt-1 text-xs text-muted-foreground">Visa / Mastercard</div></div>
+                    <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-card px-2" dir="ltr">
+                      <img src={visaImage.url} alt="Visa" width={52} height={32} loading="lazy" className="h-7 w-auto object-contain" />
+                      <img src={mastercardImage.url} alt="Mastercard" width={52} height={32} loading="lazy" className="h-7 w-auto object-contain" />
+                    </span>
+                    <div className="text-sm font-semibold">{t("بطاقة بنكية", "Bank card")}</div>
                   </label>
                 </div>
 

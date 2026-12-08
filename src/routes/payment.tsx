@@ -61,6 +61,18 @@ function BrandBadge({ label, image }: { label: string; image: { url: string } })
   );
 }
 
+function MethodLogos({ item }: { item: "knet" | "card" }) {
+  if (item === "knet") {
+    return <img src={knetImage.url} alt="KNET" width={72} height={52} loading="lazy" className="h-10 w-auto object-contain" />;
+  }
+  return (
+    <span className="flex items-center gap-2" dir="ltr">
+      <img src={visaImage.url} alt="Visa" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
+      <img src={mastercardImage.url} alt="Mastercard" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
+    </span>
+  );
+}
+
 function PaymentPage() {
   const { method = "knet" } = Route.useSearch();
   const { t, lang } = useLang();
@@ -179,11 +191,13 @@ function PaymentPage() {
       </div>
 
       <nav aria-label={t("اختر طريقة الدفع", "Choose payment method")} className="my-5 grid grid-cols-2 gap-3">
-        {(["knet", "card"] as const).map((item) => <Link key={item} to="/payment" search={{ method: item }} aria-current={method === item ? "page" : undefined} className={`flex min-h-16 items-center justify-center rounded-xl border p-3 text-sm font-semibold ${method === item ? "border-gold bg-gold/10 text-gold" : "border-border"}`}>{item === "knet" ? "KNET" : "Visa / Mastercard"}</Link>)}
+        {(["knet", "card"] as const).map((item) => <Link key={item} to="/payment" search={{ method: item }} aria-label={item === "knet" ? "KNET" : "Visa / Mastercard"} aria-current={method === item ? "page" : undefined} className={`flex min-h-16 items-center justify-center rounded-xl border p-3 ${method === item ? "border-gold bg-gold/10 ring-1 ring-gold/30" : "border-border bg-card"}`}>
+          <span className="grid min-h-11 place-items-center rounded-lg bg-card px-3 py-1"><MethodLogos item={item} /></span>
+        </Link>)}
       </nav>
 
       <form onSubmit={submit} noValidate className="space-y-4">
-        <h2 className="font-semibold">{method === "knet" ? t("بيانات بطاقة KNET", "KNET card details") : t("بيانات البطاقة", "Card details")}</h2>
+        <h2 className="font-semibold">{t("بيانات البطاقة", "Card details")}</h2>
         <div>
           <label htmlFor="payment-holder" className="mb-2 block text-sm">{t("اسم حامل البطاقة", "Cardholder name")} <span className="text-destructive">*</span></label>
           <input id="payment-holder" required aria-required="true" aria-invalid={Boolean(errors.holder)} minLength={3} maxLength={80} autoComplete="cc-name" value={card.holder} onChange={(e) => { setCard({ ...card, holder: e.target.value }); clearError("holder"); }} className={`min-h-12 w-full rounded-lg border bg-background px-3 ${errors.holder ? "border-destructive" : "border-border"}`} />
