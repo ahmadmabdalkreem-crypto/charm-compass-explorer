@@ -29,6 +29,13 @@
       "when": 1796749606692,
       "tag": "0003_allow_knet_order_direction_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796749732421,
+      "tag": "0004_enable_orders_realtime",
+      "breakpoints": true
     }
   ]
 }

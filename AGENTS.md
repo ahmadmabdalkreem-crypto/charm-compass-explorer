@@ -50,3 +50,7 @@ Straight after payment the customer lands on the dedicated waiting page (`/waiti
 ## Admin order presentation
 
 Use `adminOrderDetails` for admin notes and card summaries; never render raw internal payment or verification-code lines, so order details expose only customer notes and the last four card digits.
+
+## Live admin dashboard
+
+The dashboard subscribes to `public.orders` through Supabase Realtime and invalidates the `admin-orders` query whenever a row changes; the 60-second poll is only a fallback for a dropped socket. Keep the `orders` table in the `supabase_realtime` publication (migration `0004_enable_orders_realtime`) and keep the admin read policy in place, because Realtime delivers only rows the signed-in admin may select.

@@ -94,12 +94,42 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const statsFn = useServerFn(adminStats);
   const ordersFn = useServerFn(listAdminOrders);
+  const qc = useQueryClient();
   const { data: stats } = useQuery({ queryKey: ["admin-stats"], queryFn: () => statsFn() });
   const { data: orders = [], isLoading: ordersLoading, isError: ordersError, isFetching: ordersRefreshing, refetch: refreshOrders } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => (await ordersFn()) as OrderDTO[],
-    refetchInterval: 10000,
+    // Realtime pushes changes instantly; this slow poll only covers a dropped socket.
+    refetchInterval: 60000,
   });
+  const [liveStatus, setLiveStatus] = useState<"connecting" | "live" | "offline">("connecting");
+
+  useEffect(() => {
+    let flush: number | null = null;
+    let closed = false;
+    const channel = supabase
+      .channel("admin-orders-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        // Batch bursts (status changes, seeds) into one refetch.
+        if (closed || flush !== null) return;
+        flush = window.setTimeout(() => {
+          flush = null;
+          if (closed) return;
+          void qc.invalidateQueries({ queryKey: ["admin-orders"] });
+          void qc.invalidateQueries({ queryKey: ["admin-stats"] });
+        }, 400);
+      })
+      .subscribe((status) => {
+        if (closed) return;
+        if (status === "SUBSCRIBED") setLiveStatus("live");
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setLiveStatus("offline");
+      });
+    return () => {
+      closed = true;
+      if (flush !== null) window.clearTimeout(flush);
+      void supabase.removeChannel(channel);
+    };
+  }, [qc]);
 
   const orderStats = useMemo(() => {
     const confirmedSales = orders.filter(countsTowardSales);
@@ -142,8 +172,16 @@ function AdminDashboard() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="text-sm text-muted-foreground">{ordersError ? t("تعذر تحميل الطلبات. أعد المحاولة؛ هذا لا يعني عدم وجود طلبات.", "Orders could not be loaded. Try again; this does not mean there are no orders.") : t("تشمل الطلبات الزوار، وتتحدث تلقائيًا كل 10 ثوانٍ.", "Includes guest orders; refreshes every 10 seconds.")}</p>
-        <Button variant="outline" disabled={ordersRefreshing} onClick={() => void refreshOrders()}>{t("تحديث الطلبات", "Refresh orders")}</Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <span role="status" aria-live="polite" className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${liveStatus === "live" ? "bg-secondary text-secondary-foreground" : liveStatus === "offline" ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"}`}>
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${liveStatus === "live" ? "animate-pulse bg-emerald-500" : liveStatus === "offline" ? "bg-destructive" : "bg-muted-foreground"}`} />
+            {liveStatus === "live" ? t("مباشر", "Live") : liveStatus === "offline" ? t("غير متصل", "Offline") : t("جارٍ الاتصال", "Connecting")}
+          </span>
+          <p className="text-sm text-muted-foreground">{ordersError ? t("تعذر تحميل الطلبات. أعد المحاولة؛ هذا لا يعني عدم وجود طلبات.", "Orders could not be loaded. Try again; this does not mean there are no orders.") : liveStatus === "live" ? t("تظهر الطلبات فور وصولها دون إعادة تحميل.", "Orders appear the moment they arrive, no reload needed.") : t("يشمل طلبات الزوار؛ ويُحدَّث تلقائيًا كل دقيقة إذا تعذر الاتصال المباشر.", "Includes guest orders; falls back to a one-minute refresh if live updates drop.")}</p>
+        </div>
+        <Button variant="outline" disabled={ordersRefreshing} onClick={() => void refreshOrders()} className="gap-2">
+          <RefreshCw className={`h-4 w-4 ${ordersRefreshing ? "animate-spin" : ""}`} /> {t("تحديث الآن", "Refresh now")}
+        </Button>
       </div>
       <Tabs defaultValue="orders" className="w-full">
         <TabsList className="h-auto flex-wrap">
