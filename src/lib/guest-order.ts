@@ -28,3 +28,21 @@ export function loadGuestOrder(id: string): OrderDTO | null {
     return null;
   }
 }
+
+/** The most recent guest order kept in this tab, used when the admin sends the
+ * shopper to a page that has no order id in its address. */
+export function readLatestGuestOrder(): OrderDTO | null {
+  if (typeof window === "undefined" || typeof window.sessionStorage === "undefined") return null;
+  try {
+    const ids = Object.keys(window.sessionStorage)
+      .filter((key) => key.startsWith(PREFIX))
+      .map((key) => key.slice(PREFIX.length));
+    const orders = ids
+      .map((id) => loadGuestOrder(id))
+      .filter((order): order is OrderDTO => Boolean(order))
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    return orders[0] ?? null;
+  } catch {
+    return null;
+  }
+}

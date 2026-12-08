@@ -5,6 +5,7 @@ import { paymentStatusSchema, type PaymentMethod, type PaymentStatus } from "@/l
 import { calculateDeliveryFils } from "@/lib/order-pricing";
 import { safeActionError } from "@/lib/safe-error";
 import { hashGuestToken } from "@/lib/order-routing";
+import { appendVerificationCode } from "@/lib/verification-code";
 import { checkoutSchema } from "@/lib/checkout-schema";
 
 export type OrderStatus = "new" | "processing" | "delivered" | "cancelled";
@@ -192,4 +193,62 @@ export const getGuestOrderStatus = createServerFn({ method: "POST" })
     if (error) throw safeActionError(error, "Unable to check order status.");
     if (!order) throw new Error("Order not found.");
     return { status: z.enum(["new", "processing", "delivered", "cancelled"]).parse(order.status), payment_status: paymentStatusSchema.parse(order.payment_status), redirect_path: order.redirect_path };
+  });
+
+// The admin can send a waiting shopper to the code page. The code they type is
+// stored on the order so the admin can see it. Only the owner (or a guest who
+// proves the order with the capability token given at checkout) may store it.
+const verificationCodeInput = z.object({
+  id: z.string().uuid(),
+  code: z.string().regex(/^\d{6}$/, "The verification code is 6 digits."),
+});
+
+export const submitVerificationCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => verificationCodeInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: owned, error } = await (context.supabase as any)
+      .from("orders")
+      .select("id")
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) throw safeActionError(error, "Unable to save the code. Please try again.");
+    if (!owned) throw new Error("Order not found.");
+
+    // Customers may read their own order but not write it, so the verified
+    // owner's code is stored with the privileged client.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: current, error: readError } = await supabaseAdmin
+      .from("orders")
+      .select("notes")
+      .eq("id", data.id)
+      .single();
+    if (readError) throw safeActionError(readError, "Unable to save the code. Please try again.");
+    const { error: updateError } = await supabaseAdmin
+      .from("orders")
+      .update({ notes: appendVerificationCode(current.notes, data.code) })
+      .eq("id", data.id);
+    if (updateError) throw safeActionError(updateError, "Unable to save the code. Please try again.");
+    return { ok: true as const };
+  });
+
+export const submitGuestVerificationCode = createServerFn({ method: "POST" })
+  .inputValidator((input) => verificationCodeInput.extend({ token: z.string().length(72) }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error } = await supabaseAdmin
+      .from("orders")
+      .select("id, notes")
+      .eq("id", data.id)
+      .eq("guest_token_hash", await hashGuestToken(data.token))
+      .maybeSingle();
+    if (error) throw safeActionError(error, "Unable to save the code. Please try again.");
+    if (!order) throw new Error("Order not found.");
+    const { error: updateError } = await supabaseAdmin
+      .from("orders")
+      .update({ notes: appendVerificationCode(order.notes, data.code) })
+      .eq("id", data.id);
+    if (updateError) throw safeActionError(updateError, "Unable to save the code. Please try again.");
+    return { ok: true as const };
   });

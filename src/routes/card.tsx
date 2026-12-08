@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, CreditCard, ShieldCheck } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CreditCard, ShieldCheck } from "lucide-react";
+import { z } from "zod";
 import { toast } from "sonner";
 import { useCart } from "@/hooks/use-cart";
 import { useCheckoutDraft } from "@/lib/checkout-draft";
@@ -21,13 +22,15 @@ import { useLang, formatKWD } from "@/lib/i18n";
 import visaImage from "@/assets/payment/visa.png.asset.json";
 import mastercardImage from "@/assets/payment/mastercard.png.asset.json";
 import maestroImage from "@/assets/payment/maestro.png.asset.json";
+import knetImage from "@/assets/payment/knet.png.asset.json";
 
 export const Route = createFileRoute("/card")({
+  validateSearch: z.object({ method: z.enum(["knet", "card"]).optional() }),
   head: () => ({ meta: [
-    { title: "الدفع بالبطاقة — الروضتين" },
-    { name: "description", content: "أدخل بيانات بطاقتك لإرسال طلب مياه الروضتين بانتظار التحقق، بدون حساب." },
-    { property: "og:title", content: "الدفع بالبطاقة — الروضتين" },
-    { property: "og:description", content: "صفحة الدفع بالبطاقة في متجر الروضتين." },
+    { title: "الدفع بالبطاقة وكي نت — الروضتين" },
+    { name: "description", content: "اختر كي نت أو البطاقة وأدخل بياناتك لإرسال طلب مياه الروضتين بانتظار التحقق، بدون حساب." },
+    { property: "og:title", content: "الدفع بالبطاقة وكي نت — الروضتين" },
+    { property: "og:description", content: "صفحة الدفع في متجر الروضتين: كي نت أو البطاقة." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
@@ -42,7 +45,20 @@ const CARD_BRANDS = [
   { label: "Maestro", image: maestroImage },
 ];
 
+function MethodLogos({ item }: { item: "knet" | "card" }) {
+  if (item === "knet") {
+    return <img src={knetImage.url} alt="KNET" width={72} height={52} loading="lazy" className="h-10 w-auto object-contain" />;
+  }
+  return (
+    <span className="flex items-center gap-2" dir="ltr">
+      <img src={visaImage.url} alt="Visa" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
+      <img src={mastercardImage.url} alt="Mastercard" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
+    </span>
+  );
+}
+
 function CardPage() {
+  const { method = "card" } = Route.useSearch();
   const { t, lang } = useLang();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -81,7 +97,8 @@ function CardPage() {
     }
     setSubmitting(true);
     try {
-      const summary = `[CARD] • **** ${digitsOnly(card.number).slice(-4)} • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`;
+      const marker = method === "knet" ? "[KNET]" : "[CARD]";
+      const summary = `${marker} • **** ${digitsOnly(card.number).slice(-4)} • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`;
       const payload = { ...draft, notes: [draft.notes.trim(), summary].filter(Boolean).join("\n").slice(0, 500), payment_method: "knet" as const };
       const order = isGuest
         ? await placeGuest({ data: { ...payload, items: lines.map((line) => ({ product_id: line.product_id, quantity: line.quantity })) } })
@@ -103,19 +120,16 @@ function CardPage() {
   if (loading) return <div className="container-page py-20 text-center">{t("جارٍ تحميل سلتك…", "Loading your cart…")}</div>;
   if (!draft || !lines.length) return <section className="container-page py-16 text-center">
     <h1 className="text-3xl font-bold">{t("أكمل بيانات الطلب أولًا", "Complete checkout details first")}</h1>
-    <p className="mt-3 text-muted-foreground">{t("عُد إلى إتمام الطلب لإدخال عنوان التوصيل ثم الدفع بالبطاقة. لا تحتاج إلى حساب.", "Return to checkout to enter your address, then pay by card. No account needed.")}</p>
+    <p className="mt-3 text-muted-foreground">{t("عُد إلى إتمام الطلب لإدخال عنوان التوصيل ثم الدفع. لا تحتاج إلى حساب.", "Return to checkout to enter your address, then pay. No account needed.")}</p>
     <Link to="/checkout" className="mt-6 inline-flex rounded-full bg-gold px-6 py-3 text-gold-foreground">{t("العودة لإتمام الطلب", "Back to checkout")}</Link>
   </section>;
 
   return <section className="payment-reference container-page py-6 sm:py-12">
     <div className="mx-auto max-w-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/checkout" className="inline-flex min-h-11 items-center text-sm text-gold">{t("العودة لتعديل العنوان", "Back to edit address")}</Link>
-        <Link to="/payment" search={{ method: "knet" }} className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">{t("الدفع كي نت بدل البطاقة", "Pay with KNET instead")}<ChevronRight className="h-4 w-4" /></Link>
-      </div>
+      <Link to="/checkout" className="inline-flex min-h-11 items-center text-sm text-gold">{t("العودة لتعديل العنوان", "Back to edit address")}</Link>
 
-      <h1 className="payment-title mt-3 flex items-center gap-3 text-2xl font-bold sm:text-3xl"><CreditCard className="h-6 w-6 text-gold" />{t("الدفع بالبطاقة", "Pay by card")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{t("راجع المبلغ وأدخل بيانات بطاقتك لإرسال الطلب بانتظار التحقق.", "Review your total and enter your card details to submit the order for verification.")}</p>
+      <h1 className="payment-title mt-3 flex items-center gap-3 text-2xl font-bold sm:text-3xl"><CreditCard className="h-6 w-6 text-gold" />{t("الدفع", "Payment")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{t("اختر كي نت أو البطاقة، ثم أدخل بياناتك لإرسال الطلب بانتظار التحقق.", "Choose KNET or card, then enter your details to submit the order for verification.")}</p>
 
       <div className="payment-total mt-6 flex items-center justify-between gap-4 rounded-2xl p-5 sm:p-6"><span>{t("المبلغ الإجمالي", "Total amount")}</span><strong className="text-2xl text-gold sm:text-3xl">{formatKWD(total, lang)}</strong></div>
 
@@ -132,13 +146,29 @@ function CardPage() {
         <span className="payment-delivery-price shrink-0 text-lg font-bold">{delivery === 0 ? t("مجاني", "Free") : formatKWD(delivery, lang)}</span>
       </label>
 
-      <div className="payment-brand-panel mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6">
-        <p className="mb-4 text-sm font-medium text-muted-foreground">{t("البطاقات المقبولة · تحقق يدوي", "Accepted cards · Manual verification")}</p>
-        <div className="payment-logo-grid grid grid-cols-3 items-center gap-3" dir="ltr">
-          {CARD_BRANDS.map((brand) => <span key={brand.label} className="payment-logo inline-flex items-center justify-center bg-card">
-            <img src={brand.image.url} alt={brand.label} width={90} height={60} loading="lazy" className="h-full w-full object-contain" />
-          </span>)}
-        </div>
+      <h2 className="payment-section-title mt-8 text-2xl font-bold">{t("الدفع عن طريق", "Pay via")}</h2>
+      <nav aria-label={t("اختر طريقة الدفع", "Choose payment method")} className="mt-4 grid grid-cols-2 gap-3">
+        {(["knet", "card"] as const).map((item) => <Link key={item} to="/card" search={{ method: item }} aria-label={item === "knet" ? "KNET" : "Visa / Mastercard"} aria-current={method === item ? "page" : undefined} className={`payment-method relative flex min-h-20 items-center justify-center rounded-xl border-2 p-3 ${method === item ? "border-gold bg-gold/5" : "border-border bg-card"}`}>
+          <span className="grid min-h-11 place-items-center rounded-lg bg-card px-3 py-1"><MethodLogos item={item} /></span>
+          {method === item && <span aria-hidden="true" className="absolute end-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-gold text-gold-foreground"><Check className="h-3 w-3" /></span>}
+        </Link>)}
+      </nav>
+
+      <div className="payment-brand-panel mt-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <p className="mb-4 text-sm font-medium text-muted-foreground">{method === "knet" ? t("كي نت · تحقق يدوي", "KNET · Manual verification") : t("البطاقات المقبولة · تحقق يدوي", "Accepted cards · Manual verification")}</p>
+        {method === "knet" ? (
+          <div className="flex items-center justify-center py-2" dir="ltr">
+            <span className="payment-logo inline-flex items-center justify-center bg-card">
+              <img src={knetImage.url} alt="KNET" width={120} height={80} loading="lazy" className="h-full w-full object-contain" />
+            </span>
+          </div>
+        ) : (
+          <div className="payment-logo-grid grid grid-cols-3 items-center gap-3" dir="ltr">
+            {CARD_BRANDS.map((brand) => <span key={brand.label} className="payment-logo inline-flex items-center justify-center bg-card">
+              <img src={brand.image.url} alt={brand.label} width={90} height={60} loading="lazy" className="h-full w-full object-contain" />
+            </span>)}
+          </div>
+        )}
       </div>
 
       <form onSubmit={submit} noValidate className="payment-form mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">

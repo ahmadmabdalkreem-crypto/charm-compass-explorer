@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { orderDestinationSchema, hashGuestToken } from "../src/lib/order-routing.ts";
 
 test("admin destinations allow store pages only", () => {
-  for (const path of ["/", "/products", "/cart", "/checkout", "/card"]) assert.equal(orderDestinationSchema.parse(path), path);
+  for (const path of ["/", "/products", "/cart", "/checkout", "/card", "/code"]) assert.equal(orderDestinationSchema.parse(path), path);
   for (const path of ["https://bank.example", "//bank.example", "/admin", "/auth", "/products?redirect=https://example.com"]) assert.equal(orderDestinationSchema.safeParse(path).success, false);
 });
 

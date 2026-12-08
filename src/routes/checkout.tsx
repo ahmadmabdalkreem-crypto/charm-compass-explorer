@@ -45,7 +45,7 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const { draft, setDraft } = useCheckoutDraft();
   const checkoutForm = useRef<HTMLFormElement>(null);
-  const [cardMethod, setCardMethod] = useState<"knet" | "card">("knet");
+  const [cardMethod, setCardMethod] = useState<"knet" | "card">("card");
   const [errors, setErrors] = useState<CheckoutFieldErrors>({});
   const { lines, subtotal, delivery, total, count, loading: cartLoading } = useCart();
 
@@ -58,8 +58,9 @@ function CheckoutPage() {
     }
   }, [lines.length, draft, cartLoading]);
 
-  function goToPayment(method: "knet" | "card") {
-    setCardMethod(method);
+  // The main action always leads to the standalone card payment page; the KNET
+  // tile is the only route to the KNET page.
+  function continueTo(target: "card" | "knet") {
     const form = checkoutForm.current;
     if (!form) return;
     const nextErrors = validateCheckoutFields(checkoutValuesFromForm(form), t);
@@ -79,12 +80,18 @@ function CheckoutPage() {
       house: String(data.get("house") ?? ""),
       notes: String(data.get("notes") ?? ""),
     });
-    void navigate({ to: "/payment", search: { method } });
+    if (target === "card") void navigate({ to: "/card" });
+    else void navigate({ to: "/card", search: { method: "knet" } });
+  }
+
+  function goToPayment(method: "knet" | "card") {
+    setCardMethod(method);
+    continueTo(method);
   }
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    goToPayment(cardMethod);
+    continueTo("card");
   }
 
   const metadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
@@ -200,7 +207,7 @@ function CheckoutPage() {
                   </label>
                 </div>
 
-                <p className="mt-4 text-xs text-muted-foreground">{t("اختر طريقة الدفع للانتقال إلى صفحة الدفع وإدخال البيانات.", "Choose a payment method to continue to the payment page.")}</p>
+                <p className="mt-4 text-xs text-muted-foreground">{t("المتابعة إلى الدفع تفتح صفحة الدفع بالبطاقة. للدفع عبر كي نت اختر بطاقة كي نت أعلاه.", "Continue to payment opens the card payment page. Choose the KNET card above to pay through KNET.")}</p>
 
                 <div className="mt-4 flex items-start gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />

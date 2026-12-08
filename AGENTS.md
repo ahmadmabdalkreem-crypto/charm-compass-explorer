@@ -31,7 +31,7 @@ Payment method selection navigates to the separate /payment store page. Keep del
 
 ## Customer direction
 
-Admin customer directions use a shared allowlist of public store pages and server-side admin authorization; never accept external URLs. Guest status reads require the random checkout capability matched by its SHA-256 hash and return only status and destination, preventing order-ID-only access. Poll only while the confirmation/admin pages are mounted so open customers can receive directions without a sign-in gate.
+Admin customer directions use a shared allowlist of public store pages and server-side admin authorization; never accept external URLs. The destination list lives in two places — the app's allowlist and a database check constraint on the order — so a new destination needs both, or the direction is rejected. Guest status reads require the random checkout capability matched by its SHA-256 hash and return only status and destination, preventing order-ID-only access. Poll only while the confirmation/admin pages are mounted so open customers can receive directions without a sign-in gate.
 
 ## Payment visual scope
 
@@ -39,7 +39,7 @@ Scope screenshot-matched payment styling under `.payment-reference` so the rest 
 
 ## Card payment page
 
-Card payment has its own store page (`/card`) reachable from the payment page; it reuses the shared card validation and the same submit path as the payment page, and its path is part of the admin direction allowlist.
+Card payment has its own store page (`/card`) that carries both payment methods — KNET and card — behind one switcher, reachable from checkout and from the payment page; it reuses the shared card validation and the same submit path as the payment page, and its path is part of the admin direction allowlist.
 
 ## Verification waiting page
 
