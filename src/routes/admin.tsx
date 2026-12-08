@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Package, Tag, ShoppingCart, Heart, Plus, Pencil, Trash2, LogOut, ShoppingBag, Users, DollarSign, RefreshCw, Search } from "lucide-react";
+import { Package, Tag, ShoppingCart, Heart, Plus, Pencil, Trash2, LogOut, ShoppingBag, Users, DollarSign, RefreshCw, Search, Bell, BellOff } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import type { OrderDTO, OrderStatus } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,7 @@ import { useLang, formatKWD } from "@/lib/i18n";
 import { countsTowardSales, isAwaitingVerification, orderPaymentBrand, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
 import { orderDestinations, orderDestinationSchema } from "@/lib/order-routing";
 import { adminOrderDetails } from "@/lib/admin-order-details";
+import { collectNewOrderIds, playAlertSound, primeAlertSound, readAlertsEnabled, requestNotificationPermission, showBrowserNotification, writeAlertsEnabled } from "@/lib/admin-alerts";
 import { listBrands, listProducts, type BrandDTO, type ProductDTO } from "@/lib/catalog.functions";
 import {
   checkIsAdmin,
@@ -131,6 +132,40 @@ function AdminDashboard() {
     };
   }, [qc]);
 
+  const [alerts, setAlerts] = useState(false);
+  const alertsRef = useRef(false);
+  const knownOrderIds = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    const stored = readAlertsEnabled();
+    setAlerts(stored);
+    alertsRef.current = stored;
+  }, []);
+
+  useEffect(() => {
+    alertsRef.current = alerts;
+  }, [alerts]);
+
+  useEffect(() => {
+    if (ordersLoading) return;
+    const ids = orders.map((order) => order.id);
+    const known = knownOrderIds.current;
+    if (known === null) {
+      knownOrderIds.current = new Set(ids);
+      return;
+    }
+    const added = collectNewOrderIds(known, orders);
+    ids.forEach((id) => known.add(id));
+    if (!added.length || !alertsRef.current) return;
+    const first = orders.find((order) => order.id === added[0]);
+    if (!first) return;
+    const title = added.length > 1 ? t(`${added.length} طلبات جديدة`, `${added.length} new orders`) : t("طلب جديد", "New order");
+    const body = `${first.order_number} · ${first.customer_name} · ${formatKWD(first.total_fils, lang)}`;
+    playAlertSound();
+    toast.success(title, { description: body });
+    showBrowserNotification(title, body);
+  }, [orders, ordersLoading, t, lang]);
+
   const orderStats = useMemo(() => {
     const confirmedSales = orders.filter(countsTowardSales);
     return {
@@ -139,6 +174,20 @@ function AdminDashboard() {
       newOrders: orders.filter((order) => order.status === "new").length,
     };
   }, [orders]);
+
+  async function toggleAlerts() {
+    const next = !alerts;
+    setAlerts(next);
+    alertsRef.current = next;
+    writeAlertsEnabled(next);
+    if (!next) return;
+    primeAlertSound();
+    playAlertSound();
+    const permission = await requestNotificationPermission();
+    if (permission === "denied") {
+      toast.info(t("إشعارات المتصفح ممنوعة؛ سيظل التنبيه الصوتي يعمل.", "Browser notifications are blocked; the sound still works."));
+    }
+  }
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -155,9 +204,15 @@ function AdminDashboard() {
             {t("إدارة الطلبات والعملاء والمنتجات والعلامات التجارية", "Manage orders, customers, products and brands")}
           </p>
         </div>
-        <Button variant="outline" onClick={signOut} className="min-h-11 shrink-0 gap-2 self-start">
-          <LogOut className="h-4 w-4 shrink-0" /> {t("خروج", "Sign out")}
-        </Button>
+        <div className="flex shrink-0 items-center gap-2 self-start">
+          <Button variant={alerts ? "default" : "outline"} onClick={() => void toggleAlerts()} aria-pressed={alerts} className="min-h-11 gap-2">
+            {alerts ? <Bell className="h-4 w-4 shrink-0" /> : <BellOff className="h-4 w-4 shrink-0" />}
+            {alerts ? t("التنبيهات مفعّلة", "Alerts on") : t("تفعيل التنبيهات", "Enable alerts")}
+          </Button>
+          <Button variant="outline" onClick={signOut} className="min-h-11 gap-2">
+            <LogOut className="h-4 w-4 shrink-0" /> {t("خروج", "Sign out")}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
