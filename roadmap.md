@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Open a store-branded payment window when selecting KNET or bank card and verify it on phone and desktop.
+- [x] After confirming required details, show awaiting verification without marking the payment as paid.
+
 - [x] Improve brand browsing, product clarity, cart summaries, and checkout orientation without changing payment rules.
 - [x] Verify the complete browsing-to-checkout experience on phone and desktop.
 

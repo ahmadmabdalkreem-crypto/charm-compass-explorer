@@ -2,9 +2,17 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import {
   countsTowardSales,
+  isAwaitingVerification,
   paymentMethodSchema,
   paymentStatusSchema,
 } from "../src/lib/order-payment.ts";
+
+test("submitted electronic orders await verification until payment is confirmed", () => {
+  assert.equal(isAwaitingVerification({ payment_method: "knet", payment_status: "pending" }), true);
+  assert.equal(isAwaitingVerification({ payment_method: "knet", payment_status: "paid" }), false);
+  assert.equal(isAwaitingVerification({ payment_method: "knet", payment_status: "failed" }), false);
+  assert.equal(isAwaitingVerification({ payment_method: "cod", payment_status: "pending" }), false);
+});
 
 test("checkout accepts both cash on delivery and KNET", () => {
   assert.equal(paymentMethodSchema.parse("cod"), "cod");

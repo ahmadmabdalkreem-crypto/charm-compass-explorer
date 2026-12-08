@@ -24,3 +24,7 @@ minted for a visitor.
 ## Shopping orientation
 
 Use the shared ShoppingSteps component on cart and checkout pages to keep navigation consistent without introducing sign-in or checkout gates.
+
+## Payment selection presentation
+
+Use a controlled Radix dialog for payment details so selection opens an accessible, store-branded window without changing order submission or imitating a bank page.

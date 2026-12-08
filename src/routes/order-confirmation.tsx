@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Package, ArrowLeft, MapPin } from "lucide-react";
+import { CheckCircle2, Clock3, Package, ArrowLeft, MapPin } from "lucide-react";
 import { z } from "zod";
 import { getOrder } from "@/lib/orders.functions";
 import { loadGuestOrder } from "@/lib/guest-order";
-import { orderPaymentBrand, splitOrderNotes } from "@/lib/order-payment";
+import { isAwaitingVerification, orderPaymentBrand, splitOrderNotes } from "@/lib/order-payment";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
 
@@ -13,9 +13,9 @@ export const Route = createFileRoute("/order-confirmation")({
   validateSearch: z.object({ id: z.string().uuid() }),
   head: () => ({
     meta: [
-      { title: "تم تأكيد طلبك — الروضتين" },
+      { title: "حالة طلبك — الروضتين" },
       { name: "description", content: "تفاصيل طلبك من الروضتين وحالة التوصيل." },
-      { property: "og:title", content: "تم تأكيد طلبك — الروضتين" },
+      { property: "og:title", content: "حالة طلبك — الروضتين" },
       { property: "og:description", content: "تفاصيل طلبك من الروضتين وحالة التوصيل." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -68,19 +68,20 @@ function OrderConfirmationPage() {
   }
 
   const { customerNotes } = splitOrderNotes(order.notes);
+  const awaitingVerification = isAwaitingVerification(order);
 
   return (
     <section className="container-page py-12 md:py-20">
       <div className="mx-auto max-w-3xl rounded-3xl border border-border/60 bg-card/40 p-6 md:p-10">
         <div className="text-center">
-          <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gold/15 text-gold"><CheckCircle2 className="h-10 w-10" /></div>
+          <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gold/15 text-gold">{awaitingVerification ? <Clock3 className="h-10 w-10" /> : <CheckCircle2 className="h-10 w-10" />}</div>
           <h1 className="mt-6 font-display text-3xl text-gold">
-            {orderPaymentBrand(order) !== "cod" && order.payment_status === "pending"
-              ? t("طلبك قيد المراجعة", "Your order is under review")
+            {awaitingVerification
+              ? t("بانتظار التحقق", "Awaiting verification")
               : t("تم استلام طلبك!", "Your order is confirmed!")}
           </h1>
           <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">
-            {orderPaymentBrand(order) !== "cod" && order.payment_status === "pending"
+            {awaitingVerification
               ? t("سنتحقق من الدفع ونؤكد طلبك هاتفيًا. لم يتم خصم أي مبلغ حتى الآن.", "We will verify the payment and confirm your order by phone. No amount has been charged yet.")
               : t("شكرًا لك. سنجهّز طلبك ونتواصل معك لتأكيد موعد التوصيل.", "Thank you. We will prepare your order and contact you to confirm delivery.")}
           </p>
@@ -93,9 +94,9 @@ function OrderConfirmationPage() {
           <div><div className="text-xs text-muted-foreground">{t("التاريخ", "Date")}</div><div className="mt-1 font-bold">{new Date(order.created_at).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW")}</div></div>
         </div>
 
-        {orderPaymentBrand(order) !== "cod" && order.payment_status === "pending" && (
+        {awaitingVerification && (
           <p className="mt-4 rounded-xl border border-gold/30 bg-gold/10 p-4 text-center text-sm text-muted-foreground">
-            {t("لم يتم خصم أي مبلغ. طلبك مسجل بحالة «قيد المراجعة» وستؤكده الإدارة يدويًا.", "No amount has been charged. Your order is marked as under review and will be confirmed manually by the admin.")}
+            {t("تم استلام بياناتك وطلبك بانتظار التحقق. لم يتم خصم أي مبلغ؛ ستراجعه الإدارة وتؤكده يدويًا.", "Your details have been received and your order is awaiting verification. Nothing has been charged; the admin will review and confirm it manually.")}
           </p>
         )}
 

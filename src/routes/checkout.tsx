@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CreditCard, Wallet, ShieldCheck, ShoppingBag, Truck, Lock } from "lucide-react";
-import { useId, useState } from "react";
+import { CreditCard, Wallet, ShieldCheck, ShoppingBag, Truck, Lock, X, Check } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { createOrder, createGuestOrder } from "@/lib/orders.functions";
 import { saveGuestOrder } from "@/lib/guest-order";
@@ -84,6 +85,8 @@ function CheckoutPage() {
   const createOrderFn = useServerFn(createOrder);
   const createGuestOrderFn = useServerFn(createGuestOrder);
   const [submitting, setSubmitting] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const checkoutForm = useRef<HTMLFormElement>(null);
   const [cardMethod, setCardMethod] = useState<"knet" | "card">("knet");
   const [card, setCard] = useState({ holder: "", number: "", expiry: "" });
 
@@ -94,14 +97,17 @@ function CheckoutPage() {
     if (!lines.length || submitting) return;
 
     if (card.holder.trim().length < 3) {
+      setPaymentOpen(true);
       toast.error(t("أدخل اسم حامل البطاقة", "Enter the cardholder name"));
       return;
     }
     if (!luhnCheck(card.number)) {
+      setPaymentOpen(true);
       toast.error(t("رقم البطاقة غير صالح", "That card number is not valid"));
       return;
     }
     if (!expiryIsValid(card.expiry)) {
+      setPaymentOpen(true);
       toast.error(t("تاريخ انتهاء البطاقة غير صالح", "That card expiry date is not valid"));
       return;
     }
@@ -135,8 +141,8 @@ function CheckoutPage() {
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
       toast.success(
         t(
-          "تم استلام طلبك وهو الآن قيد المراجعة — لم يتم خصم أي مبلغ",
-          "Your order is under review — no amount has been charged",
+          "تم استلام طلبك وهو الآن بانتظار التحقق — لم يتم خصم أي مبلغ",
+          "Your order is awaiting verification — no amount has been charged",
         ),
       );
       navigate({ to: "/order-confirmation", search: { id: order.id } });
@@ -192,7 +198,7 @@ function CheckoutPage() {
         </div>
       ) : (
         <section className="container-page py-10 md:py-14">
-          <form onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-3">
+          <form ref={checkoutForm} onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-3">
             <div className="space-y-6 lg:col-span-2">
               <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("معلومات التواصل", "Contact details")}</h2>
@@ -236,18 +242,36 @@ function CheckoutPage() {
                     </div>
                   </div>
                   <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "knet" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
-                    <input type="radio" name="payment_method" value="knet" checked={cardMethod === "knet"} onChange={() => setCardMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
+                    <input type="radio" name="payment_method" value="knet" checked={cardMethod === "knet"} onClick={() => setPaymentOpen(true)} onChange={() => setCardMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
                     <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${cardMethod === "knet" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
                     <div><div className="text-sm font-semibold">KNET</div><div className="mt-1 text-xs text-muted-foreground">{t("بطاقة كي نت المحلية", "Local KNET card")}</div></div>
                   </label>
                   <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "card" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
-                    <input type="radio" name="payment_method" value="card" checked={cardMethod === "card"} onChange={() => setCardMethod("card")} className="h-4 w-4 shrink-0 accent-gold" />
+                    <input type="radio" name="payment_method" value="card" checked={cardMethod === "card"} onClick={() => setPaymentOpen(true)} onChange={() => setCardMethod("card")} className="h-4 w-4 shrink-0 accent-gold" />
                     <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${cardMethod === "card" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
                     <div><div className="text-sm font-semibold">{t("بطاقة بنكية", "Bank card")}</div><div className="mt-1 text-xs text-muted-foreground">Visa / Mastercard</div></div>
                   </label>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-4">
+                <button type="button" onClick={() => setPaymentOpen(true)} className="mt-4 flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 text-start">
+                  <span className="flex items-center gap-3"><CreditCard className="h-5 w-5 shrink-0 text-gold" /><span><span className="block text-sm font-semibold">{cardMethod === "knet" ? "KNET" : t("بطاقة بنكية", "Bank card")}</span><span className="mt-1 block text-xs text-muted-foreground">{card.number ? t(`تنتهي بـ ${digitsOnly(card.number).slice(-4)}`, `Ending in ${digitsOnly(card.number).slice(-4)}`) : t("اضغط لإدخال بيانات طريقة الدفع", "Tap to enter payment details")}</span></span></span>
+                  <span className="text-xs font-medium text-gold">{t("تعديل", "Edit")}</span>
+                </button>
+                <DialogPrimitive.Root open={paymentOpen} onOpenChange={setPaymentOpen}>
+                  <DialogPrimitive.Portal>
+                    <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-foreground/40 backdrop-blur-sm" />
+                    <DialogPrimitive.Content dir={lang === "ar" ? "rtl" : "ltr"} className="fixed left-1/2 top-1/2 z-[61] max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-border bg-background p-5 shadow-xl sm:p-7">
+                      <div className="flex items-center justify-between gap-3">
+                        <DialogPrimitive.Title className="text-xl font-bold">{t("بيانات طريقة الدفع", "Payment details")}</DialogPrimitive.Title>
+                        <DialogPrimitive.Close aria-label={t("إغلاق نافذة الدفع", "Close payment window")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted hover:bg-accent"><X className="h-5 w-5" /></DialogPrimitive.Close>
+                      </div>
+                      <DialogPrimitive.Description className="mt-1 text-xs leading-6 text-muted-foreground">{t("راجع المبلغ واختر طريقة الدفع لطلبك في الروضتين.", "Review your total and choose a payment method for your Rawdatain order.")}</DialogPrimitive.Description>
+                      <div className="mt-4 flex items-center justify-between rounded-xl bg-card p-4"><span className="text-sm text-muted-foreground">{t("المبلغ الإجمالي", "Total amount")}</span><span className="text-xl font-bold text-gold">{formatKWD(total, lang)}</span></div>
+                      <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />{t("اختر طريقة الدفع", "Choose payment method")}<span className="h-px flex-1 bg-border" /></div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(["knet", "card"] as const).map((method) => <button key={method} type="button" aria-pressed={cardMethod === method} onClick={() => setCardMethod(method)} className={`flex min-h-20 items-center justify-center gap-2 rounded-2xl border bg-card p-3 text-sm font-semibold shadow-sm ${cardMethod === method ? "border-gold text-gold ring-1 ring-gold" : "border-border text-foreground"}`}><CreditCard className="h-5 w-5" />{method === "knet" ? "KNET" : "Visa / Mastercard"}{cardMethod === method && <Check className="h-4 w-4" />}</button>)}
+                      </div>
+                      <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-4">
                   <h3 className="text-sm font-semibold">
                     {cardMethod === "knet" ? t("بيانات بطاقة KNET", "KNET card details") : t("بيانات البطاقة", "Card details")}
                   </h3>
@@ -295,6 +319,11 @@ function CheckoutPage() {
                     )}
                   </p>
                 </div>
+                      <p className="mt-3 rounded-xl bg-accent/50 p-3 text-xs leading-6 text-accent-foreground">{t("هذه نافذة المتجر وليست صفحة البنك. لا يُخصم مبلغ الآن؛ تؤكد الإدارة الدفع يدويًا.", "This is the store’s window, not a bank page. Nothing is charged now; payment is confirmed manually by the admin.")}</p>
+                      <button type="button" disabled={submitting} onClick={() => { setPaymentOpen(false); requestAnimationFrame(() => checkoutForm.current?.requestSubmit()); }} className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-gold px-5 text-sm font-semibold text-gold-foreground hover:opacity-90 disabled:opacity-60">{t("تأكيد البيانات والمتابعة", "Confirm details and continue")}</button>
+                    </DialogPrimitive.Content>
+                  </DialogPrimitive.Portal>
+                </DialogPrimitive.Root>
 
                 <div className="mt-4 flex items-start gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
