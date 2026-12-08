@@ -43,4 +43,4 @@ Card payment has its own store page (`/card`) reachable from the payment page; i
 
 ## Verification waiting page
 
-Straight after payment the customer lands on the dedicated waiting page (`/verification`), which shows the awaiting-verification state and follows admin directions; the order confirmation page keeps the full order details. Both pages share one order watcher so polling and guest access stay identical.
+Straight after payment the customer lands on the dedicated waiting page (`/waiting`), named «WAITING» with the Arabic «بانتظار التحقق» line beneath it, which shows the awaiting-verification state and follows admin directions; the order confirmation page keeps the full order details. Both pages share one order watcher so polling and guest access stay identical.

@@ -20,7 +20,7 @@ import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as StoryRouteImport } from './routes/story'
-import { Route as VerificationRouteImport } from './routes/verification'
+import { Route as WaitingRouteImport } from './routes/waiting'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as BrandsBrandRouteImport } from './routes/brands.$brand'
 import { Route as ProductsIndexRouteImport } from './routes/products.index'
@@ -81,9 +81,9 @@ const StoryRoute = StoryRouteImport.update({
   path: '/story',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VerificationRoute = VerificationRouteImport.update({
-  id: '/verification',
-  path: '/verification',
+const WaitingRoute = WaitingRouteImport.update({
+  id: '/waiting',
+  path: '/waiting',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WishlistRoute = WishlistRouteImport.update({
@@ -119,7 +119,7 @@ export interface FileRoutesByFullPath {
   '/payment': typeof PaymentRoute
   '/products': typeof ProductsRouteWithChildren
   '/story': typeof StoryRoute
-  '/verification': typeof VerificationRoute
+  '/waiting': typeof WaitingRoute
   '/wishlist': typeof WishlistRoute
   '/brands/$brand': typeof BrandsBrandRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -136,7 +136,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
   '/story': typeof StoryRoute
-  '/verification': typeof VerificationRoute
+  '/waiting': typeof WaitingRoute
   '/wishlist': typeof WishlistRoute
   '/brands/$brand': typeof BrandsBrandRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -155,7 +155,7 @@ export interface FileRoutesById {
   '/payment': typeof PaymentRoute
   '/products': typeof ProductsRouteWithChildren
   '/story': typeof StoryRoute
-  '/verification': typeof VerificationRoute
+  '/waiting': typeof WaitingRoute
   '/wishlist': typeof WishlistRoute
   '/brands/$brand': typeof BrandsBrandRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -175,7 +175,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/products'
     | '/story'
-    | '/verification'
+    | '/waiting'
     | '/wishlist'
     | '/brands/$brand'
     | '/products/$slug'
@@ -192,7 +192,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/payment'
     | '/story'
-    | '/verification'
+    | '/waiting'
     | '/wishlist'
     | '/brands/$brand'
     | '/products/$slug'
@@ -210,7 +210,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/products'
     | '/story'
-    | '/verification'
+    | '/waiting'
     | '/wishlist'
     | '/brands/$brand'
     | '/products/$slug'
@@ -229,7 +229,7 @@ export interface RootRouteChildren {
   PaymentRoute: typeof PaymentRoute
   ProductsRoute: typeof ProductsRouteWithChildren
   StoryRoute: typeof StoryRoute
-  VerificationRoute: typeof VerificationRoute
+  WaitingRoute: typeof WaitingRoute
   WishlistRoute: typeof WishlistRoute
   BrandsBrandRoute: typeof BrandsBrandRoute
 }
@@ -313,11 +313,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/verification': {
-      id: '/verification'
-      path: '/verification'
-      fullPath: '/verification'
-      preLoaderRoute: typeof VerificationRouteImport
+    '/waiting': {
+      id: '/waiting'
+      path: '/waiting'
+      fullPath: '/waiting'
+      preLoaderRoute: typeof WaitingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wishlist': {
@@ -377,7 +377,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentRoute: PaymentRoute,
   ProductsRoute: ProductsRouteWithChildren,
   StoryRoute: StoryRoute,
-  VerificationRoute: VerificationRoute,
+  WaitingRoute: WaitingRoute,
   WishlistRoute: WishlistRoute,
   BrandsBrandRoute: BrandsBrandRoute,
 }

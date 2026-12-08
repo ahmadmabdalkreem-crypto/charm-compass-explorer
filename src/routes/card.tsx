@@ -92,7 +92,7 @@ function CardPage() {
       setErrors({});
       await qc.invalidateQueries({ queryKey: ["cart"] });
       void qc.invalidateQueries({ queryKey: ["admin-orders"] });
-      void navigate({ to: "/verification", search: { id: order.id } });
+      void navigate({ to: "/waiting", search: { id: order.id } });
     } catch {
       toast.error(t("تعذر تأكيد الطلب. تحقق من بياناتك وحاول مرة أخرى.", "Could not place your order. Check your details and try again."));
     } finally {

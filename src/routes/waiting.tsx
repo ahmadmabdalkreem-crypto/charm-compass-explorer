@@ -8,23 +8,23 @@ import { useOrderWatch } from "@/lib/use-order-watch";
 import { orderPaymentBrand, splitOrderNotes, verificationStage } from "@/lib/order-payment";
 import { useLang, formatKWD } from "@/lib/i18n";
 
-export const Route = createFileRoute("/verification")({
+export const Route = createFileRoute("/waiting")({
   validateSearch: z.object({ id: z.string().uuid() }),
   head: () => ({
     meta: [
-      { title: "بانتظار التحقق — الروضتين" },
+      { title: "WAITING — بانتظار التحقق — الروضتين" },
       { name: "description", content: "طلبك لدى الروضتين بانتظار التحقق من الدفع. لم يتم خصم أي مبلغ." },
-      { property: "og:title", content: "بانتظار التحقق — الروضتين" },
+      { property: "og:title", content: "WAITING — بانتظار التحقق — الروضتين" },
       { property: "og:description", content: "حالة طلبك لدى متجر الروضتين أثناء التحقق من الدفع." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: VerificationPage,
+  component: WaitingPage,
 });
 
-function VerificationPage() {
+function WaitingPage() {
   const { id } = Route.useSearch();
   const { lang, t } = useLang();
   const { order, user, hydrated, authLoading, isLoading, statusError } = useOrderWatch(id);
@@ -54,7 +54,7 @@ function VerificationPage() {
 
   const heading =
     stage === "awaiting"
-      ? t("بانتظار التحقق", "Awaiting verification")
+      ? "WAITING"
       : stage === "verified"
         ? t("تم التحقق من الدفع", "Payment verified")
         : stage === "failed"
@@ -77,7 +77,10 @@ function VerificationPage() {
           <div className={`mx-auto grid h-20 w-20 place-items-center rounded-full ${stage === "failed" ? "bg-destructive/10 text-destructive" : "bg-gold/15 text-gold"}`}>
             {stage === "awaiting" ? <Clock3 className="h-10 w-10" /> : stage === "verified" ? <CheckCircle2 className="h-10 w-10" /> : stage === "failed" ? <XCircle className="h-10 w-10" /> : <ReceiptText className="h-10 w-10" />}
           </div>
-          <h1 className="mt-6 font-display text-3xl text-gold">{heading}</h1>
+          <h1 className="mt-6 font-display text-3xl tracking-[0.18em] text-gold">{heading}</h1>
+          {stage === "awaiting" && (
+            <p className="mt-2 font-display text-lg text-gold/90">{t("بانتظار التحقق", "Awaiting verification")}</p>
+          )}
           <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">{message}</p>
           {stage === "awaiting" && <p className="mt-2 text-xs text-muted-foreground">{t("قد يستغرق التحقق دقائق قليلة.", "Verification usually takes a few minutes.")}</p>}
         </div>
