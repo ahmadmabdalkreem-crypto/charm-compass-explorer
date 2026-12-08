@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Package, ArrowLeft, MapPin } from "lucide-react";
 import { z } from "zod";
 import { getOrder } from "@/lib/orders.functions";
+import { loadGuestOrder } from "@/lib/guest-order";
 import { orderPaymentBrand, splitOrderNotes } from "@/lib/order-payment";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
@@ -29,26 +30,34 @@ function OrderConfirmationPage() {
   const { lang, t } = useLang();
   const { user, loading: authLoading } = useAuth();
   const getOrderFn = useServerFn(getOrder);
-  const { data: order, isLoading, isError } = useQuery({
+  const { data: serverOrder, isLoading } = useQuery({
     queryKey: ["order", id, user?.id],
     queryFn: () => getOrderFn({ data: { id } }),
     enabled: !!user,
   });
+  // A guest order was placed without an account: it is kept in this tab.
+  const guestOrder = user ? null : loadGuestOrder(id);
+  const order = user ? serverOrder : guestOrder;
 
   if (authLoading || (user && isLoading)) {
     return <div className="container-page py-24 text-center text-muted-foreground">{t("جارٍ تحميل تفاصيل طلبك…", "Loading your order…")}</div>;
   }
 
-  if (!user) {
-    return (
-      <div className="container-page py-24 text-center">
-        <h1 className="font-display text-3xl">{t("سجّل الدخول لعرض طلبك", "Sign in to view your order")}</h1>
-        <Link to="/auth" search={{ redirect: "/orders" }} className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("تسجيل الدخول", "Sign in")}</Link>
-      </div>
-    );
-  }
-
-  if (isError || !order) {
+  if (!order) {
+    if (!user) {
+      return (
+        <div className="container-page py-24 text-center">
+          <h1 className="font-display text-3xl">{t("لم نعثر على هذا الطلب", "We could not find this order")}</h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t(
+              "افتح هذا الطلب من نفس النافذة التي أتممت فيها الشراء، أو سجّل الدخول لعرض طلباتك.",
+              "Open this order from the same window you checked out in, or sign in to see your orders.",
+            )}
+          </p>
+          <Link to="/products" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("متابعة التسوق", "Continue shopping")}</Link>
+        </div>
+      );
+    }
     return (
       <div className="container-page py-24 text-center">
         <h1 className="font-display text-3xl">{t("لم نعثر على هذا الطلب", "We could not find this order")}</h1>

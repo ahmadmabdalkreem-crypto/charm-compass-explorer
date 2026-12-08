@@ -7,8 +7,9 @@ import { toast } from "sonner";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { img } from "@/lib/images";
-import { addToCart, getWishlist, toggleWishlist } from "@/lib/cart.functions";
+import { getWishlist, toggleWishlist } from "@/lib/cart.functions";
 import { ensureCustomerSession } from "@/lib/guest-session";
+import { useCart } from "@/hooks/use-cart";
 import type { ProductDTO } from "@/lib/catalog.functions";
 
 export function ProductCard({ product }: { product: ProductDTO }) {
@@ -16,9 +17,9 @@ export function ProductCard({ product }: { product: ProductDTO }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const addFn = useServerFn(addToCart);
   const wishFn = useServerFn(toggleWishlist);
   const getWishlistFn = useServerFn(getWishlist);
+  const { add } = useCart();
   const [wishBusy, setWishBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const { data: wishlist = [] } = useQuery({
@@ -47,17 +48,10 @@ export function ProductCard({ product }: { product: ProductDTO }) {
   async function onAdd(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (!user) {
-      const guest = await ensureCustomerSession();
-      if (!guest.ok) {
-        promptSignIn(t("سجّل دخولك لإضافة هذا المنتج إلى سلتك", "Sign in to add this item to your cart"));
-        return;
-      }
-    }
     if (adding) return;
     setAdding(true);
     try {
-      await addFn({ data: { product_id: product.id, quantity: 1 } });
+      await add(product, 1);
       qc.invalidateQueries({ queryKey: ["cart"] });
       toast.success(t("أُضيف إلى السلة", "Added to cart"), {
         action: { label: t("عرض السلة", "View cart"), onClick: () => navigate({ to: "/cart" }) },

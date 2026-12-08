@@ -1,14 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CreditCard, Wallet, ShieldCheck, ShoppingBag, Truck, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
-import { getCart } from "@/lib/cart.functions";
-import { createOrder } from "@/lib/orders.functions";
+import { createOrder, createGuestOrder } from "@/lib/orders.functions";
+import { saveGuestOrder } from "@/lib/guest-order";
 import { useAuth } from "@/hooks/use-auth";
+import { useCart } from "@/hooks/use-cart";
 import { useLang, formatKWD } from "@/lib/i18n";
-import { calculateDeliveryFils, FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
+import { FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
 import cartHero from "@/assets/cart-hero.jpg";
 
 export const Route = createFileRoute("/checkout")({
@@ -76,29 +77,20 @@ function expiryIsValid(value: string): boolean {
 
 function CheckoutPage() {
   const { lang, t } = useLang();
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const getCartFn = useServerFn(getCart);
   const createOrderFn = useServerFn(createOrder);
+  const createGuestOrderFn = useServerFn(createGuestOrder);
   const [submitting, setSubmitting] = useState(false);
   const [cardMethod, setCardMethod] = useState<"knet" | "card">("knet");
   const [card, setCard] = useState({ holder: "", number: "", expiry: "" });
 
-  const { data: cart = [], isLoading } = useQuery({
-    queryKey: ["cart", user?.id ?? "anon"],
-    queryFn: () => getCartFn(),
-    enabled: !!user,
-  });
-
-  const subtotal = cart.reduce((sum, line) => sum + line.product.price_fils * line.quantity, 0);
-  const delivery = calculateDeliveryFils(subtotal);
-  const total = subtotal + delivery;
-  const count = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const { lines, subtotal, delivery, total, count, loading: cartLoading, isGuest } = useCart();
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!cart.length || submitting) return;
+    if (!lines.length || submitting) return;
 
     if (card.holder.trim().length < 3) {
       toast.error(t("أدخل اسم حامل البطاقة", "Enter the cardholder name"));
@@ -119,18 +111,25 @@ function CheckoutPage() {
 
     setSubmitting(true);
     try {
-      const order = await createOrderFn({
-        data: {
-          customer_name: String(form.get("name") ?? ""),
-          phone: String(form.get("phone") ?? ""),
-          area: String(form.get("area") ?? ""),
-          block: String(form.get("block") ?? ""),
-          street: String(form.get("street") ?? ""),
-          house: String(form.get("house") ?? ""),
-          notes,
-          payment_method: "knet",
-        },
-      });
+      const payload = {
+        customer_name: String(form.get("name") ?? ""),
+        phone: String(form.get("phone") ?? ""),
+        area: String(form.get("area") ?? ""),
+        block: String(form.get("block") ?? ""),
+        street: String(form.get("street") ?? ""),
+        house: String(form.get("house") ?? ""),
+        notes,
+        payment_method: "knet" as const,
+      };
+      const order = isGuest
+        ? await createGuestOrderFn({
+            data: {
+              ...payload,
+              items: lines.map((line) => ({ product_id: line.product_id, quantity: line.quantity })),
+            },
+          })
+        : await createOrderFn({ data: payload });
+      if (isGuest) saveGuestOrder(order);
       await qc.invalidateQueries({ queryKey: ["cart"] });
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
       toast.success(
@@ -163,29 +162,6 @@ function CheckoutPage() {
   const defaultPhone =
     user?.phone ?? (typeof metadata.phone === "string" ? metadata.phone : "");
 
-  if (!authLoading && !user) {
-    return (
-      <div className="container-page py-24 text-center">
-        <ShoppingBag className="mx-auto h-10 w-10 text-gold" />
-        <h1 className="mt-5 font-display text-3xl">{t("سلتك جاهزة للمتابعة", "Your cart is ready")}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          {t(
-            "أضف منتجاتك أولاً ثم أكمل بيانات التوصيل.",
-            "Add your items first, then complete the delivery details.",
-          )}
-        </p>
-        <Link to="/products" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">
-          {t("تصفح المنتجات", "Browse products")}
-        </Link>
-        <div className="mt-4">
-          <Link to="/auth" search={{ redirect: "/checkout" }} className="text-xs text-muted-foreground underline hover:text-foreground">
-            {t("أو سجّل الدخول لمتابعة طلباتك", "Or sign in to track your orders")}
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <>
       <section className="relative overflow-hidden border-b border-border/50">
@@ -204,9 +180,9 @@ function CheckoutPage() {
         </div>
       </section>
 
-      {authLoading || isLoading ? (
+      {cartLoading ? (
         <div className="container-page py-20 text-center text-muted-foreground">{t("جارٍ تحميل سلتك…", "Loading your cart…")}</div>
-      ) : cart.length === 0 ? (
+      ) : !lines.length ? (
         <div className="container-page py-20 text-center">
           <h2 className="font-display text-2xl">{t("سلتك فارغة", "Your cart is empty")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t("أضف منتجاتك أولاً ثم عد لإتمام الطلب.", "Add your products first, then return to checkout.")}</p>
@@ -328,8 +304,8 @@ function CheckoutPage() {
             <aside className="h-fit self-start rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6 lg:sticky lg:top-28">
               <h3 className="text-lg">{t("ملخص الطلب", "Order summary")}</h3>
               <div className="mt-4 max-h-64 space-y-2 overflow-auto pe-1 text-sm">
-                {cart.map((line) => (
-                  <div key={line.id} className="flex justify-between gap-3">
+                {lines.map((line) => (
+                  <div key={line.key} className="flex justify-between gap-3">
                     <span className="text-muted-foreground">{lang === "ar" ? line.product.name_ar : line.product.name_en} × {line.quantity}</span>
                     <span className="whitespace-nowrap font-semibold">{formatKWD(line.quantity * line.product.price_fils, lang)}</span>
                   </div>

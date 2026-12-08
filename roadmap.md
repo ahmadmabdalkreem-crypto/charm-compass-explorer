@@ -12,6 +12,8 @@
 - [x] Add admin order search and payment filters while preserving manual KNET confirmation.
 - [x] Improve mobile navigation, language switching, and account access.
 - [x] Verify the enhanced storefront and admin flows end to end.
+- [x] Copy the real product catalog (names, sizes, prices, images) from store.alrawdatain.com and replace the placeholder prices.
+- [x] Keep browsing, cart, and checkout available without signing in; sign-in must stay optional.
 - [x] Show saved wishlist state on product cards and product details with clear toggle feedback.
 - [x] Improve the wishlist page with saved-product counts, cart actions, and reliable removal.
 - [x] Verify wishlist persistence, cart addition, and removal with a signed-in shopper.

@@ -5,7 +5,8 @@ import { Home, ShoppingBag, ShoppingCart, Heart, Search, User, LayoutDashboard, 
 import { useLang } from "@/lib/i18n";
 import logo from "@/assets/ref/rawdatain_logo.png";
 import { useAuth } from "@/hooks/use-auth";
-import { getCart, getWishlist } from "@/lib/cart.functions";
+import { getWishlist } from "@/lib/cart.functions";
+import { useCart } from "@/hooks/use-cart";
 import { checkIsAdmin } from "@/lib/admin.functions";
 
 const BRAND_LINKS = [
@@ -19,15 +20,10 @@ const BRAND_LINKS = [
 export function Header() {
   const { lang, setLang, t } = useLang();
   const { user } = useAuth();
-  const getCartFn = useServerFn(getCart);
   const getWishlistFn = useServerFn(getWishlist);
   const checkAdminFn = useServerFn(checkIsAdmin);
+  const { count: cartCount } = useCart();
 
-  const { data: cart } = useQuery({
-    queryKey: ["cart", user?.id ?? "anon"],
-    queryFn: () => getCartFn(),
-    enabled: !!user,
-  });
   const { data: wishlist } = useQuery({
     queryKey: ["wishlist", user?.id ?? "anon"],
     queryFn: () => getWishlistFn(),
@@ -40,7 +36,6 @@ export function Header() {
   });
   const isAdmin = !!adminInfo?.isAdmin;
 
-  const cartCount = cart?.reduce((n, l) => n + l.quantity, 0) ?? 0;
   const wishCount = wishlist?.length ?? 0;
 
   return (

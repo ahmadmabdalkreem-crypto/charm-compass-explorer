@@ -9,6 +9,12 @@ import brandWatani from "@/assets/brand-watani.jpg";
 import brandBloom from "@/assets/brand-bloom.jpg";
 import brandBared from "@/assets/brand-bared.jpg";
 
+// Real product photos copied from the Rawdatain store, bundled with the app.
+const PRODUCT_PHOTOS = import.meta.glob<string>("../assets/products/*.jpg", {
+  eager: true,
+  import: "default",
+});
+
 export const IMAGES: Record<string, string> = {
   "hero-bottle": heroBottle,
   "products-hero": productsHero,
@@ -21,6 +27,12 @@ export const IMAGES: Record<string, string> = {
   "brand-bloom": brandBloom,
   "brand-bared": brandBared,
 };
+
+for (const [path, url] of Object.entries(PRODUCT_PHOTOS)) {
+  const file = path.split("/").pop() ?? "";
+  const id = file.replace(/\.jpg$/, "");
+  if (id) IMAGES["product-" + id] = url;
+}
 
 export function img(key: string | null | undefined): string {
   if (!key) return productCase;

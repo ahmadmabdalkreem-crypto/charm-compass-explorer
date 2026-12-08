@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paymentMethodSchema, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
+import { calculateDeliveryFils } from "@/lib/order-pricing";
 import { safeActionError } from "@/lib/safe-error";
 
 export type OrderStatus = "new" | "processing" | "delivered" | "cancelled";
@@ -80,8 +81,7 @@ export const createOrder = createServerFn({ method: "POST" })
     return mapOrder(row);
   });
 
-export const listMyOrders = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+export const listMyOrders = createServerFn({ method: "GET" })  .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await (context.supabase as any)
       .from("orders")
@@ -105,4 +105,82 @@ export const getOrder = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw safeActionError(error, "Unable to load this order. Please try again.");
     return row ? mapOrder(row) : null;
+  });
+
+const guestOrderSchema = checkoutSchema.extend({
+  items: z
+    .array(z.object({ product_id: z.string().uuid(), quantity: z.number().int().min(1).max(99) }))
+    .min(1)
+    .max(30),
+});
+
+/**
+ * Guest checkout: places an order without an account. Prices are read from the
+ * database here, never from the browser, so a guest cannot change what they pay.
+ */
+export const createGuestOrder = createServerFn({ method: "POST" })
+  .inputValidator((input) => guestOrderSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const ids = Array.from(new Set(data.items.map((item) => item.product_id)));
+    const { data: products, error: productError } = await supabaseAdmin
+      .from("products")
+      .select("id, name_ar, name_en, price_fils")
+      .in("id", ids);
+    if (productError) throw safeActionError(productError, "Could not place your order. Please try again.");
+
+    const byId = new Map((products ?? []).map((product) => [product.id, product]));
+    const items = data.items.map((item) => {
+      const product = byId.get(item.product_id);
+      if (!product) {
+        throw new Error("Some products are no longer available. Please refresh the page and try again.");
+      }
+      return {
+        product_id: product.id,
+        name_ar: product.name_ar,
+        name_en: product.name_en,
+        unit_price_fils: product.price_fils,
+        quantity: item.quantity,
+      };
+    });
+
+    const subtotal = items.reduce((sum, item) => sum + item.unit_price_fils * item.quantity, 0);
+    const delivery = calculateDeliveryFils(subtotal);
+
+    const { data: created, error: orderError } = await supabaseAdmin
+      .from("orders")
+      .insert({
+        user_id: crypto.randomUUID(),
+        customer_name: data.customer_name,
+        phone: data.phone,
+        area: data.area,
+        block: data.block,
+        street: data.street,
+        house: data.house,
+        notes: data.notes ?? null,
+        payment_method: data.payment_method,
+        payment_status: "pending",
+        status: "new",
+        subtotal_fils: subtotal,
+        delivery_fils: delivery,
+        total_fils: subtotal + delivery,
+      })
+      .select("id")
+      .single();
+    if (orderError) throw safeActionError(orderError, "Could not place your order. Check your details and try again.");
+
+    const { error: itemsError } = await supabaseAdmin
+      .from("order_items")
+      .insert(items.map((item) => ({ order_id: created.id, ...item })));
+    if (itemsError) throw safeActionError(itemsError, "Your order was received but could not be saved in full. Please contact us.");
+
+    const { data: row, error: readError } = await supabaseAdmin
+      .from("orders")
+      .select(ORDER_SELECT)
+      .eq("id", created.id)
+      .single();
+    if (readError) throw safeActionError(readError, "Your order was received but could not be loaded. Please contact us.");
+
+    return mapOrder(row);
   });

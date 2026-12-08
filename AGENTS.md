@@ -13,3 +13,10 @@
 
 A route file whose name nests under another path segment (for example `products.$slug.tsx` under `products.tsx`) only renders when its parent route renders an outlet, so keep such parents as thin layout routes and put the page content in the matching index route (`products.index.tsx`).
 
+
+## Guest shopping
+
+Shoppers must be able to buy without an account, so the cart lives in browser storage for
+visitors and guest orders go through a public server function that re-reads prices from the
+database — anonymous sign-ins are not available on Lovable Cloud, so a session cannot be
+minted for a visitor.

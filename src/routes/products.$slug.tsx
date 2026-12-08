@@ -5,7 +5,8 @@ import { Heart, Loader2, ShoppingCart, ShieldCheck, Recycle, Truck } from "lucid
 import { useState } from "react";
 import { toast } from "sonner";
 import { getProduct, listProducts } from "@/lib/catalog.functions";
-import { addToCart, getWishlist, toggleWishlist } from "@/lib/cart.functions";
+import { getWishlist, toggleWishlist } from "@/lib/cart.functions";
+import { useCart } from "@/hooks/use-cart";
 import { ensureCustomerSession } from "@/lib/guest-session";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useLang, formatKWD } from "@/lib/i18n";
@@ -73,7 +74,7 @@ function ProductPage() {
   const qc = useQueryClient();
   const getProductFn = useServerFn(getProduct);
   const listProductsFn = useServerFn(listProducts);
-  const addFn = useServerFn(addToCart);
+  const { add } = useCart();
   const wishFn = useServerFn(toggleWishlist);
   const getWishlistFn = useServerFn(getWishlist);
   const [qty, setQty] = useState(1);
@@ -99,23 +100,10 @@ function ProductPage() {
     : 0;
 
   async function onAdd() {
-    if (!user) {
-      const guest = await ensureCustomerSession();
-      if (!guest.ok) {
-        const redirect = window.location.pathname + window.location.search;
-        toast(t("سجّل دخولك لحفظ السلة", "Sign in to save your cart"), {
-          action: {
-            label: t("تسجيل الدخول", "Sign in"),
-            onClick: () => navigate({ to: "/auth", search: { redirect } }),
-          },
-        });
-        return;
-      }
-    }
     if (adding) return;
     setAdding(true);
     try {
-      await addFn({ data: { product_id: product!.id, quantity: qty } });
+      await add(product!, qty);
       qc.invalidateQueries({ queryKey: ["cart"] });
       toast.success(t("أُضيف إلى السلة", "Added to cart"), {
         action: { label: t("عرض السلة", "View cart"), onClick: () => navigate({ to: "/cart" }) },
