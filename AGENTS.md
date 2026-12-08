@@ -39,9 +39,9 @@ Admin customer directions use a shared allowlist of public store pages and serve
 
 Scope screenshot-matched payment styling under `.payment-reference` so the rest of the storefront retains its shared theme.
 
-## Card payment page
+## Payment pages
 
-Card payment has its own store page (`/card`) that carries both payment methods — KNET and card — behind one switcher, reachable from checkout and from the payment page; it reuses the shared card validation and the same submit path as the payment page, and its path is part of the admin direction allowlist.
+Each payment method has its own standalone page: `/knet` for KNET (4-digit PIN) and `/card` for Visa / Mastercard (3-digit CVV), both reusing the shared card validation and the same submit path. `/payment` is only a chooser that links to them. Keep the method's security code mandatory and never persist it — the notes summary still carries only the method marker, last four digits, expiry and holder. Both `/knet` and `/card` are admin direction destinations, so the app allowlist and the database check constraint (migration `0002_allow_knet_order_direction`) list the same paths.
 
 ## Verification waiting page
 

@@ -2,11 +2,14 @@ export type CardFieldValues = {
   holder: string;
   number: string;
   expiry: string;
+  cvv: string;
 };
 
 export type CardFieldName = keyof CardFieldValues;
 
 export type CardFieldErrors = Partial<Record<CardFieldName, string>>;
+
+export type CardMethod = "knet" | "card";
 
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, "");
@@ -22,6 +25,10 @@ export function formatExpiry(value: string): string {
   const digits = digitsOnly(value).slice(0, 4);
   if (digits.length <= 2) return digits;
   return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
+export function formatCvv(value: string, maxLength = 4): string {
+  return digitsOnly(value).slice(0, maxLength);
 }
 
 export function luhnCheck(value: string): boolean {
@@ -55,6 +62,7 @@ export function expiryIsValid(value: string): boolean {
 export function validateCardFields(
   values: CardFieldValues,
   t: (ar: string, en: string) => string,
+  method: CardMethod = "card",
 ): CardFieldErrors {
   const errors: CardFieldErrors = {};
   const required = t("هذا الحقل مطلوب.", "This field is required.");
@@ -70,6 +78,13 @@ export function validateCardFields(
   const expiry = values.expiry.trim();
   if (!expiry) errors.expiry = required;
   else if (!expiryIsValid(expiry)) errors.expiry = t("تاريخ انتهاء البطاقة غير صالح.", "That card expiry date is not valid.");
+
+  const cvv = digitsOnly(String(values.cvv ?? ""));
+  const cvvDigits = method === "knet" ? 4 : 3;
+  if (!cvv) errors.cvv = required;
+  else if (cvv.length !== cvvDigits) errors.cvv = method === "knet"
+    ? t("الرقم السري لكي نت يجب أن يتكون من 4 أرقام.", "Enter the 4 digit KNET PIN.")
+    : t("رمز التحقق يجب أن يتكون من 3 أرقام.", "Enter the 3 digit security code.");
 
   return errors;
 }

@@ -15,6 +15,13 @@
       "when": 1796746538458,
       "tag": "0001_allow_card_and_code_order_directions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796748960557,
+      "tag": "0002_allow_knet_order_direction",
+      "breakpoints": true
     }
   ]
 }

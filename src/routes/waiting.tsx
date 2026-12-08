@@ -104,7 +104,7 @@ function WaitingPage() {
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           {stage === "verified" && <Link to="/order-confirmation" search={{ id: order.id }} className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-gold-foreground">{t("تفاصيل الطلب", "Order details")} <ArrowLeft className={"h-4 w-4 " + (lang === "en" ? "rotate-180" : "")} /></Link>}
-          {stage === "failed" && <Link to="/payment" search={{ method: "knet" }} className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-gold-foreground">{t("إعادة الدفع", "Pay again")} <ArrowLeft className={"h-4 w-4 " + (lang === "en" ? "rotate-180" : "")} /></Link>}
+          {stage === "failed" && <Link to="/payment" className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-gold-foreground">{t("إعادة الدفع", "Pay again")} <ArrowLeft className={"h-4 w-4 " + (lang === "en" ? "rotate-180" : "")} /></Link>}
           <Link to="/products" className={`inline-flex items-center gap-2 rounded-full border border-gold/40 px-6 py-2.5 text-sm text-gold hover:bg-gold/10 ${stage === "awaiting" ? "bg-gold text-gold-foreground" : ""}`}>{t("متابعة التسوق", "Continue shopping")}</Link>
           {user && <Link to="/orders" className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-2.5 text-sm hover:bg-card">{t("كل طلباتي", "All my orders")}</Link>}
           <Link to="/" className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-2.5 text-sm hover:bg-card">{t("الرئيسية", "Home")}</Link>

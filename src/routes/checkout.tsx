@@ -58,8 +58,7 @@ function CheckoutPage() {
     }
   }, [lines.length, draft, cartLoading]);
 
-  // The main action always leads to the standalone card payment page; the KNET
-  // tile is the only route to the KNET page.
+  // Each payment method has its own standalone page.
   function continueTo(target: "card" | "knet") {
     const form = checkoutForm.current;
     if (!form) return;
@@ -81,7 +80,7 @@ function CheckoutPage() {
       notes: String(data.get("notes") ?? ""),
     });
     if (target === "card") void navigate({ to: "/card" });
-    else void navigate({ to: "/card", search: { method: "knet" } });
+    else void navigate({ to: "/knet" });
   }
 
   function goToPayment(method: "knet" | "card") {

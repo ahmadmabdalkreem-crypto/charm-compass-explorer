@@ -16,6 +16,7 @@ import { Route as CardRouteImport } from './routes/card'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CodeRouteImport } from './routes/code'
+import { Route as KnetRouteImport } from './routes/knet'
 import { Route as OrderConfirmationRouteImport } from './routes/order-confirmation'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PaymentRouteImport } from './routes/payment'
@@ -60,6 +61,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const CodeRoute = CodeRouteImport.update({
   id: '/code',
   path: '/code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KnetRoute = KnetRouteImport.update({
+  id: '/knet',
+  path: '/knet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrderConfirmationRoute = OrderConfirmationRouteImport.update({
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/code': typeof CodeRoute
+  '/knet': typeof KnetRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/code': typeof CodeRoute
+  '/knet': typeof KnetRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/code': typeof CodeRoute
+  '/knet': typeof KnetRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/orders': typeof OrdersRoute
   '/payment': typeof PaymentRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/code'
+    | '/knet'
     | '/order-confirmation'
     | '/orders'
     | '/payment'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/code'
+    | '/knet'
     | '/order-confirmation'
     | '/orders'
     | '/payment'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/code'
+    | '/knet'
     | '/order-confirmation'
     | '/orders'
     | '/payment'
@@ -237,6 +249,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   CodeRoute: typeof CodeRoute
+  KnetRoute: typeof KnetRoute
   OrderConfirmationRoute: typeof OrderConfirmationRoute
   OrdersRoute: typeof OrdersRoute
   PaymentRoute: typeof PaymentRoute
@@ -296,6 +309,13 @@ declare module '@tanstack/react-router' {
       path: '/code'
       fullPath: '/code'
       preLoaderRoute: typeof CodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/knet': {
+      id: '/knet'
+      path: '/knet'
+      fullPath: '/knet'
+      preLoaderRoute: typeof KnetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/order-confirmation': {
@@ -393,6 +413,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   CodeRoute: CodeRoute,
+  KnetRoute: KnetRoute,
   OrderConfirmationRoute: OrderConfirmationRoute,
   OrdersRoute: OrdersRoute,
   PaymentRoute: PaymentRoute,
