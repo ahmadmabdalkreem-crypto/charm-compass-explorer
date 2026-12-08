@@ -1,22 +1,24 @@
-  // 1. جلب البيانات من النموذج
-  const formData = await request.formData();
-  const orderId = formData.get('orderId') as string;
-  const cardNumber = formData.get('cardNumber') as string;
-  const cardHolder = formData.get('cardHolder') as string;
-  const cvv = formData.get('cvv') as string;
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useLang } from "@/lib/i18n";
 
-  // 2. التأكد من أن الحقول ليست فارغة
-  if (!orderId || !cardNumber) {
-    return json({ error: 'الرجاء إدخال بيانات البطاقة' }, { status: 400 });
-  }
+export const Route = createFileRoute("/knet")({
+  head: () => ({ meta: [
+    { title: "KNET — الروضتين" },
+    { name: "description", content: "حالة توفر الدفع عبر كي نت في متجر الروضتين." },
+    { property: "og:title", content: "KNET — الروضتين" },
+    { property: "og:description", content: "حالة توفر الدفع عبر كي نت في متجر الروضتين." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
+  component: KnetPage,
+});
 
-  // 3. استدعاء دالة الحفظ التي أنشأناها
-  const { processMockPayment } = await import('~/lib/mock-payment.server');
-  const result = await processMockPayment({ orderId, cardNumber, cardHolder, cvv });
-
-  // 4. إذا نجح الحفظ، انتقل إلى لوحة التحكم (admin)
-  if (result.success) {
-    return redirect('/admin');
-  }
-
-  return json({ error: result.error }, { status: 400 });
+function KnetPage() {
+  const { t } = useLang();
+  return <section className="container-page py-16 text-center">
+    <h1 className="text-3xl font-bold">{t("الدفع عبر كي نت غير متاح حاليًا", "KNET payment is currently unavailable")}</h1>
+    <p className="mx-auto mt-3 max-w-xl text-muted-foreground">{t("يلزم ربط بوابة دفع معتمدة قبل قبول بيانات الدفع. لا تدخل رقم البطاقة أو رمز الأمان أو الرقم السري هنا.", "An approved payment provider must be connected before accepting payment details. Do not enter your card number, security code, or PIN here.")}</p>
+    <Link to="/checkout" className="mt-6 inline-flex rounded-full bg-gold px-6 py-3 text-gold-foreground">{t("العودة لإتمام الطلب", "Back to checkout")}</Link>
+  </section>;
+}

@@ -54,3 +54,7 @@ Use `adminOrderDetails` for admin notes and card summaries; it returns everythin
 ## Live admin dashboard
 
 The dashboard subscribes to `public.orders` through Supabase Realtime and invalidates the `admin-orders` query whenever a row changes; the 60-second poll is only a fallback for a dropped socket. Keep the `orders` table in the `supabase_realtime` publication (migration `0004_enable_orders_realtime`) and keep the admin read policy in place, because Realtime delivers only rows the signed-in admin may select.
+
+## Route build compatibility
+
+Keep route modules on TanStack Start with a `createFileRoute` export; Remix loaders and actions are incompatible with the build. The KNET route stays an unavailable notice until an approved provider is connected; never reinstate raw payment-data collection to fix a build.
