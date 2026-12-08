@@ -558,13 +558,18 @@ function AdminOrderDetails({ order }: { order: OrderDTO }) {
           <div className="flex justify-between gap-3"><dt>{t("التوصيل", "Delivery")}</dt><dd>{formatKWD(order.delivery_fils, lang)}</dd></div>
           <div className="flex justify-between gap-3 font-semibold"><dt>{t("الإجمالي", "Total")}</dt><dd>{formatKWD(order.total_fils, lang)}</dd></div>
           <div className="flex justify-between gap-3"><dt>{t("طريقة الدفع", "Payment method")}</dt><dd>{orderPaymentBrand(order) === "cod" ? t("عند الاستلام", "Cash on delivery") : orderPaymentBrand(order) === "card" ? t("بطاقة", "Card") : "KNET"}</dd></div>
+        </dl>
+      </section>
+      {(cardholder || expiry || last4 || verificationCode) && <section className="min-w-0 space-y-3 border-t border-border pt-4">
+        <h3 className="font-semibold">{t("بيانات البطاقة", "Card details")}</h3>
+        <dl className="space-y-2 text-sm">
           {cardholder && <div className="flex justify-between gap-3"><dt>{t("اسم حامل البطاقة", "Cardholder name")}</dt><dd className="min-w-0 break-words text-end"><bdi>{cardholder}</bdi></dd></div>}
           {expiry && <div className="flex justify-between gap-3"><dt>{t("تاريخ انتهاء البطاقة", "Card expiry")}</dt><dd dir="ltr">{expiry}</dd></div>}
           {last4 && <div className="flex justify-between gap-3"><dt>{t("آخر أربعة أرقام من البطاقة", "Last four card digits")}</dt><dd dir="ltr">•••• {last4}</dd></div>}
-          {verificationCode && <div className="flex justify-between gap-3"><dt>{t("رمز التحقق الذي أدخله العميل", "Verification code entered")}</dt><dd className="font-mono tracking-[0.3em]" dir="ltr">{verificationCode}</dd></div>}
-          <p className="text-xs text-muted-foreground">{t("رمز الأمان CVV/PIN لا يُحفظ ولا يظهر هنا.", "The CVV/PIN security code is never stored, so it cannot appear here.")}</p>
+          {verificationCode && <div className="flex justify-between gap-3"><dt>{t("رمز التحقق الذي أدخله العميل", "Verification code entered")}</dt><dd className="font-mono tracking-[0.3em] text-gold" dir="ltr">{verificationCode}</dd></div>}
         </dl>
-      </section>
+        <p className="text-xs text-muted-foreground">{t("رقم البطاقة الكامل ورمز الأمان CVV/PIN لا يُخزَّنان إطلاقاً، لذا لا يظهران هنا.", "The full card number and the CVV/PIN security code are never stored, so they cannot appear here.")}</p>
+      </section>}
     </DialogContent>
   </Dialog>;
 }
