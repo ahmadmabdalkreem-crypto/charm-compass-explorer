@@ -41,7 +41,7 @@ Scope screenshot-matched payment styling under `.payment-reference` so the rest 
 
 ## Payment pages
 
-`/card` is a static design demo with card/KNET previews and no payment-data input or submission. `/knet` remains unavailable until an approved provider is connected; never restore PIN/CVV collection as part of this demo.
+Each payment method has its own standalone page: `/knet` for KNET (4-digit PIN) and `/card` for Visa / Mastercard (3-digit CVV), both reusing the shared card validation and the same submit path. `/payment` is only a chooser that links to them. Keep the method's security code mandatory and never persist it — the notes summary still carries only the method marker, last four digits, expiry and holder. Both `/knet` and `/card` are admin direction destinations, so the app allowlist and the database check constraint (migration `0002_allow_knet_order_direction`) list the same paths.
 
 ## Verification waiting page
 
@@ -58,7 +58,3 @@ The dashboard subscribes to `public.orders` through Supabase Realtime and invali
 ## Route build compatibility
 
 Keep route modules on TanStack Start with a `createFileRoute` export; Remix loaders and actions are incompatible with the build. The KNET route stays an unavailable notice until an approved provider is connected; never reinstate raw payment-data collection to fix a build.
-
-## Imported payment demo
-
-`/card` is a design-only preview using `PaymentDemo`: fixed masked fictional values, local UI state only, no editable payment fields, order creation, persistence or submission. Preserve this isolation because the owner approved the upload without data collection.

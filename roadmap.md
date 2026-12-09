@@ -10,5 +10,3 @@
 - [x] Add `/knet` to the admin direction allowlist (`0002_allow_knet_order_direction.sql`); the migration must be applied on Lovable Cloud before admins use the new direction.
 - [x] Return the customer to the waiting page automatically after they enter the verification code.
 - [x] Verify the admin direction to the code page moves an open waiting page.
-
-- [x] Link uploaded card design as a static no-collection demo at `/card`; verified both previews, local-only simulation with no write requests on desktop/phone, and security tests.
