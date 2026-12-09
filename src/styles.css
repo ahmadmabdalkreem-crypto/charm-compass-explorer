@@ -157,3 +157,14 @@
   .payment-reference { padding-inline: 15px; }
   .payment-actions { margin-top: 12px; }
 }
+
+/* Static card-project-inspired preview; isolated from storefront styling. */
+.payment-demo-surface {
+  --demo-accent: oklch(0.49 0.2 264);
+  --demo-surface: oklch(0.975 0.008 264);
+  background: var(--demo-surface);
+}
+.payment-demo-step { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: 100%; background: var(--demo-accent); color: var(--card); }
+.payment-demo-preview { background: linear-gradient(120deg, var(--demo-accent), var(--primary)); color: var(--card); }
+.payment-demo-button { background: var(--demo-accent); color: var(--card); }
+.payment-demo-button:hover { filter: brightness(0.94); }

@@ -195,11 +195,11 @@ function CheckoutPage() {
                   </label>
                 </div>
 
-                <p className="mt-4 text-xs text-muted-foreground">{t("المتابعة إلى الدفع تفتح صفحة الدفع، وهناك تختار كي نت أو فيزا أو ماستركارد من قائمة واحدة.", "Continue to payment opens the payment page, where you pick KNET, Visa or Mastercard from one list.")}</p>
+                <p className="mt-4 text-xs text-muted-foreground">{t("المتابعة إلى الدفع تفتح عرضًا تجريبيًا آمنًا؛ اختر كي نت أو فيزا أو ماستركارد من قائمة واحدة.", "Continue to payment opens a safe demo with one list for KNET, Visa or Mastercard.")}</p>
 
                 <div className="mt-4 flex items-start gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                  {t("لن يتم خصم أي مبلغ الآن. يُسجَّل الطلب قيد المراجعة وتؤكد الإدارة الدفع يدويًا.", "No amount will be charged now. Your order is registered for review and the admin confirms payment manually.")}
+                  {t("العرض التالي يستخدم بيانات وهمية ثابتة فقط. لا يجمع بيانات بطاقة، ولا ينشئ طلبًا أو يخصم مبلغًا.", "The preview uses fixed fictional data only. It collects no card data, creates no order and charges nothing.")}
                 </div>
               </div>
             </div>

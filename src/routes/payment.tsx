@@ -71,7 +71,7 @@ function PaymentPage() {
     <div className="mx-auto max-w-3xl">
       <Link to="/checkout" className="inline-flex min-h-11 items-center text-sm text-gold">{t("العودة لتعديل العنوان", "Back to edit address")}</Link>
       <h1 className="payment-title mt-3 flex items-center gap-3 text-2xl font-bold sm:text-3xl"><CreditCard className="h-6 w-6 text-gold" />{t("اختر طريقة الدفع", "Choose payment method")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{t("لكل طريقة صفحة دفع مستقلة ببياناتها الخاصة.", "Each method has its own separate payment page.")}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("اختر طريقتك لمعاينة تصميم تجريبي ببيانات وهمية ثابتة دون إدخال بيانات بطاقة.", "Choose a method to preview a static demo without entering card data.")}</p>
 
       <div className="payment-total mt-6 flex items-center justify-between gap-4 rounded-2xl p-5 sm:p-6"><span>{t("المبلغ الإجمالي", "Total amount")}</span><strong className="text-2xl text-gold sm:text-3xl">{formatKWD(total, lang)}</strong></div>
 
@@ -140,7 +140,7 @@ function PaymentPage() {
         )}
       </div>
 
-      <p className="mt-4 flex gap-3 rounded-xl bg-gold/5 p-4 text-xs leading-6"><ShieldCheck className="h-5 w-5 shrink-0 text-gold" />{t("هذه صفحة المتجر وليست صفحة البنك. لا يُخصم مبلغ الآن؛ تؤكد الإدارة الدفع يدويًا.", "This is the store page, not a bank page. Nothing is charged now; the admin verifies payment manually.")}</p>
+      <p className="mt-4 flex gap-3 rounded-xl bg-gold/5 p-4 text-xs leading-6"><ShieldCheck className="h-5 w-5 shrink-0 text-gold" />{t("الخطوة التالية عرض تجريبي فقط؛ لا يُنشأ طلب ولا تُجمع بيانات بطاقة أو يُخصم مبلغ.", "The next step is a demo only: no order is created, no card data is collected and nothing is charged.")}</p>
 
       <div className="payment-actions mt-6 flex items-center justify-between gap-3 border-t border-border pt-6">
         <Link to="/cart" className="inline-flex min-h-12 flex-1 items-center justify-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-medium sm:px-6 sm:text-sm"><ChevronLeft className="h-4 w-4" />{t("العودة إلى عربة التسوق", "Back to shopping cart")}</Link>

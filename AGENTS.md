@@ -29,7 +29,7 @@ Use the shared ShoppingSteps component on cart and checkout pages to keep naviga
 
 ## Payment selection presentation
 
-Payment method selection happens on the store's own payment page (/card), never in a dialog. Keep delivery draft in a root-mounted React context across navigation, never persist full card details, and submit from the payment page without changing server-side pricing or verification rules.
+Payment method selection happens on the store's own payment page (/card), never in a dialog. Keep delivery draft in a root-mounted React context across navigation, never persist full card details, and keep the /card demo disconnected from order submission, storage and payment services.
 
 ## Customer direction
 
@@ -41,7 +41,7 @@ Scope screenshot-matched payment styling under `.payment-reference` so the rest 
 
 ## Payment pages
 
-`/card` is the payment page: it offers KNET, Visa and Mastercard as ONE choice — a single list, never two separate options or tiles — and reuses the shared card validation and the same submit path. `/knet` stays a standalone unavailable notice, and `/payment` is a chooser that passes the chosen method to `/card` through the `method` query. Keep the method's security code mandatory and never persist it — the notes summary carries only the method marker, last four digits, expiry and holder. Both `/knet` and `/card` are admin direction destinations, so the app allowlist and the database check constraint (migration `0002_allow_knet_order_direction`) list the same paths.
+`/card` is a static, card-project-inspired demo with fixed fictional masked values, no editable payment/security fields, and no RPC, storage or order creation. Its result is local presentation state, never a payment status. Keep KNET, Visa and Mastercard in one list; `/payment` passes the selection through `method`. `/knet` remains an unavailable notice. Preserve the existing admin destination allowlist and database constraint.
 
 ## Verification waiting page
 
