@@ -1,12 +1,79 @@
 [
-  {"capability":"Storefront and catalog","source":"Existing app and uploaded archive","outcome":"preserved existing Cloud-backed storefront","status":"verified","next_action":"None."},
-  {"capability":"Checkout and order confirmation","source":"Uploaded checkout and confirmation routes","outcome":"merged with Cloud-backed transactional order creation and owner-only confirmation","status":"verified","next_action":"KNET requires merchant gateway activation; cash on delivery is active."},
-  {"capability":"Order and customer administration","source":"Uploaded admin dashboard","outcome":"merged overview, orders, status management, deletion, and customers into existing protected admin","status":"verified","next_action":"None."},
-  {"capability":"Product and brand administration","source":"Existing app","outcome":"preserved existing CRUD and admin authorization","status":"verified","next_action":"None."},
-  {"capability":"Authentication and admin identities","source":"Existing Lovable Cloud auth and user_roles","outcome":"preserved current accounts and role assignments; non-admin redirect and temporary admin verification passed","status":"verified","next_action":"None."},
-  {"capability":"Application schema","source":"Existing Cloud schema; uploaded archive had no order schema","outcome":"added orders and order_items with grants, RLS, indexes, and transactional checkout function","status":"verified","next_action":"None."},
-  {"capability":"Application records","source":"No record export attached; archive orders and customers were demo fixtures","outcome":"retained current Cloud records and did not import demo fixtures","status":"verified","next_action":"None."},
-  {"capability":"Uploaded file bytes","source":"Uploaded checkout hero image","outcome":"created a managed Lovable asset and used it on checkout","status":"verified","next_action":"None."},
-  {"capability":"External providers, endpoints, webhooks, schedules, secrets","source":"None detected in uploaded archive","outcome":"nothing to migrate; no live KNET claim or credential request","status":"verified","next_action":"Activate KNET only when merchant gateway access is available."},
-  {"capability":"Cutover and verification","source":"Merged application","outcome":"verified in preview: add to cart, checkout, confirmation, non-admin denial, admin read/update/delete, and cleanup","status":"verified","next_action":"None."}
+  {
+    "capability": "Storefront and catalog",
+    "source": "Existing app and uploaded archive",
+    "outcome": "preserved existing Cloud-backed storefront",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "Checkout and order confirmation",
+    "source": "Uploaded checkout and confirmation routes",
+    "outcome": "merged with Cloud-backed transactional order creation and owner-only confirmation",
+    "status": "verified",
+    "next_action": "KNET requires merchant gateway activation; cash on delivery is active."
+  },
+  {
+    "capability": "Order and customer administration",
+    "source": "Uploaded admin dashboard",
+    "outcome": "merged overview, orders, status management, deletion, and customers into existing protected admin",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "Product and brand administration",
+    "source": "Existing app",
+    "outcome": "preserved existing CRUD and admin authorization",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "Authentication and admin identities",
+    "source": "Existing Lovable Cloud auth and user_roles",
+    "outcome": "preserved current accounts and role assignments; non-admin redirect and temporary admin verification passed",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "Application schema",
+    "source": "Existing Cloud schema; uploaded archive had no order schema",
+    "outcome": "added orders and order_items with grants, RLS, indexes, and transactional checkout function",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "Application records",
+    "source": "No record export attached; archive orders and customers were demo fixtures",
+    "outcome": "retained current Cloud records and did not import demo fixtures",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "Uploaded file bytes",
+    "source": "Uploaded checkout hero image",
+    "outcome": "created a managed Lovable asset and used it on checkout",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "External providers, endpoints, webhooks, schedules, secrets",
+    "source": "None detected in uploaded archive",
+    "outcome": "nothing to migrate; no live KNET claim or credential request",
+    "status": "verified",
+    "next_action": "Activate KNET only when merchant gateway access is available."
+  },
+  {
+    "capability": "Cutover and verification",
+    "source": "Merged application",
+    "outcome": "verified in preview: add to cart, checkout, confirmation, non-admin denial, admin read/update/delete, and cleanup",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "card-project.zip design-only demo",
+    "source": "card-project.zip inspected in /tmp/card-upload-review",
+    "outcome": "Import layout only as static masked samples at /card; omit editable payment fields, bank impersonation, provider claims, order writes, tracking and storage",
+    "status": "verified",
+    "next_action": "None for static demo. Real payment remains outside this preview and requires an approved gateway."
+  }
 ]
