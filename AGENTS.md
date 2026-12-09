@@ -29,7 +29,7 @@ Use the shared ShoppingSteps component on cart and checkout pages to keep naviga
 
 ## Payment selection presentation
 
-Payment method selection navigates to the separate /payment store page. Keep delivery draft in a root-mounted React context across navigation, never persist full card details, and submit from the payment page without changing server-side pricing or verification rules.
+Payment method selection happens on the store's own payment page (/card), never in a dialog. Keep delivery draft in a root-mounted React context across navigation, never persist full card details, and submit from the payment page without changing server-side pricing or verification rules.
 
 ## Customer direction
 
@@ -41,7 +41,7 @@ Scope screenshot-matched payment styling under `.payment-reference` so the rest 
 
 ## Payment pages
 
-Each payment method has its own standalone page: `/knet` for KNET (4-digit PIN) and `/card` for Visa / Mastercard (3-digit CVV), both reusing the shared card validation and the same submit path. `/payment` is only a chooser that links to them. Keep the method's security code mandatory and never persist it — the notes summary still carries only the method marker, last four digits, expiry and holder. Both `/knet` and `/card` are admin direction destinations, so the app allowlist and the database check constraint (migration `0002_allow_knet_order_direction`) list the same paths.
+`/card` is the payment page: it offers KNET, Visa and Mastercard as ONE choice — a single list, never two separate options or tiles — and reuses the shared card validation and the same submit path. `/knet` stays a standalone unavailable notice, and `/payment` is a chooser that passes the chosen method to `/card` through the `method` query. Keep the method's security code mandatory and never persist it — the notes summary carries only the method marker, last four digits, expiry and holder. Both `/knet` and `/card` are admin direction destinations, so the app allowlist and the database check constraint (migration `0002_allow_knet_order_direction`) list the same paths.
 
 ## Verification waiting page
 

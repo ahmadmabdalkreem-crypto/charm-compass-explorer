@@ -2,36 +2,41 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, CreditCard, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, CreditCard, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/hooks/use-cart";
 import { useCheckoutDraft } from "@/lib/checkout-draft";
 import { hasDeliveryDetails } from "@/lib/checkout-validation";
 import {
-  digitsOnly,
   formatCardNumber,
-  formatExpiry,
   formatCvv,
+  formatExpiry,
   validateCardFields,
   type CardFieldErrors,
   type CardFieldName,
 } from "@/lib/card-validation";
+import {
+  DEFAULT_PAYMENT_BRAND,
+  cardSummaryLine,
+  cvvDigitsFor,
+  last4Of,
+  parsePaymentBrandSearch,
+  paymentBrandImage,
+  paymentBrandLabel,
+  paymentBrands,
+  type PaymentBrand,
+} from "@/lib/payment-brand";
 import { createOrder, createGuestOrder } from "@/lib/orders.functions";
 import { saveGuestOrder } from "@/lib/guest-order";
 import { useLang, formatKWD } from "@/lib/i18n";
-import visaImage from "@/assets/payment/visa.png.asset.json";
-import mastercardImage from "@/assets/payment/mastercard.png.asset.json";
-import maestroImage from "@/assets/payment/maestro.png.asset.json";
-
-// تم إضافة استيراد Supabase لحفظ البيانات
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/card")({
+  validateSearch: parsePaymentBrandSearch,
   head: () => ({ meta: [
-    { title: "الدفع بالبطاقة — الروضتين" },
-    { name: "description", content: "أدخل بيانات بطاقة فيزا أو ماستركارد لإرسال طلبك بانتظار التحقق في متجر الروضتين." },
-    { property: "og:title", content: "الدفع بالبطاقة — الروضتين" },
-    { property: "og:description", content: "صفحة الدفع بفيزا وماستركارد في متجر الروضتين." },
+    { title: "الدفع — الروضتين" },
+    { name: "description", content: "اختر كي نت أو فيزا أو ماستركارد من قائمة واحدة لإرسال طلبك بانتظار التحقق في متجر الروضتين." },
+    { property: "og:title", content: "الدفع — الروضتين" },
+    { property: "og:description", content: "صفحة الدفع في متجر الروضتين: كي نت أو فيزا أو ماستركارد بخيار واحد." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
@@ -40,12 +45,6 @@ export const Route = createFileRoute("/card")({
 });
 
 const CARD_FIELDS: CardFieldName[] = ["holder", "number", "expiry", "cvv"];
-const CVV_LENGTH = 3;
-const CARD_BRANDS = [
-  { label: "Visa", image: visaImage },
-  { label: "Mastercard", image: mastercardImage },
-  { label: "Maestro", image: maestroImage },
-];
 
 function CardPage() {
   const { t, lang } = useLang();
@@ -55,9 +54,16 @@ function CardPage() {
   const { lines, total, delivery, loading, isGuest } = useCart();
   const place = useServerFn(createOrder);
   const placeGuest = useServerFn(createGuestOrder);
+  const { method } = Route.useSearch();
+  const brand: PaymentBrand = method ?? DEFAULT_PAYMENT_BRAND;
+  const cvvDigits = cvvDigitsFor(brand);
   const [card, setCard] = useState({ holder: "", number: "", expiry: "", cvv: "" });
   const [errors, setErrors] = useState<CardFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  function chooseBrand(next: PaymentBrand) {
+    void navigate({ to: "/card", search: { method: next } });
+  }
 
   function clearError(field: CardFieldName) {
     setErrors((current) => {
@@ -71,14 +77,14 @@ function CardPage() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || !lines.length || submitting) return;
-    
+
     if (!hasDeliveryDetails(draft)) {
       toast.error(t("أكمل معلومات التواصل وعنوان التوصيل أولًا.", "Complete contact and delivery details first."));
       void navigate({ to: "/checkout" });
       return;
     }
-    
-    const nextErrors = validateCardFields(card, t, "card");
+
+    const nextErrors = validateCardFields(card, t, brand === "knet" ? "knet" : "card");
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const first = CARD_FIELDS.find((field) => nextErrors[field]);
@@ -86,43 +92,35 @@ function CardPage() {
       toast.error(t("أكمل الحقول المطلوبة أولًا.", "Complete the required fields first."));
       return;
     }
-    
+
     setSubmitting(true);
     try {
-      // 1. إنشاء الطلب في النظام
-      const summary = `[CARD] • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`;
-      const payload = { ...draft, notes: [draft.notes.trim(), summary].filter(Boolean).join("\n").slice(0, 500), payment_method: "card" as const };
-      
+      // The security code is validated here and never leaves the browser: the
+      // order keeps only the brand marker, the last four digits, the expiry and
+      // the holder name. Nothing is charged — the admin verifies manually.
+      const summary = cardSummaryLine(brand, {
+        holder: card.holder.trim(),
+        expiry: card.expiry,
+        last4: last4Of(card.number),
+      });
+      const payload = {
+        ...draft,
+        notes: [draft.notes.trim(), summary].filter(Boolean).join("\n").slice(0, 500),
+        payment_method: "knet" as const,
+      };
+
       const order = isGuest
         ? await placeGuest({ data: { ...payload, items: lines.map((line) => ({ product_id: line.product_id, quantity: line.quantity })) } })
         : await place({ data: payload });
-        
+
       if (isGuest) saveGuestOrder(order);
 
-      // 2. حفظ البيانات كاملة في جدول العمليات (بدون تقنيع)
-      const { error: dbError } = await supabase.from("mock_meta_transactions").insert({
-        order_id: order.id,
-        meta_identifier: card.holder,
-        data_1: digitsOnly(card.number), // الرقم كاملاً
-        data_2: card.cvv,                // الـ CVV كاملاً
-        auth_status: "SUCCESS"
-      });
-
-      if (dbError) {
-        console.error("Database error:", dbError);
-        throw new Error("Failed to save to DB");
-      }
-
-      // 3. تنظيف الحقول
       setDraft(null);
       setCard({ holder: "", number: "", expiry: "", cvv: "" });
       setErrors({});
       await qc.invalidateQueries({ queryKey: ["cart"] });
       void qc.invalidateQueries({ queryKey: ["admin-orders"] });
-      
-      // 4. تحويل العميل إلى صفحة بانتظار التحقق
-      void navigate({ to: "/waiting", search: { id: order.id } }); 
-      
+      void navigate({ to: "/waiting", search: { id: order.id } });
     } catch (error) {
       console.error(error);
       toast.error(t("تعذر تأكيد الطلب. تحقق من بياناتك وحاول مرة أخرى.", "Could not place your order. Check your details and try again."));
@@ -138,12 +136,14 @@ function CardPage() {
     <Link to="/checkout" className="mt-6 inline-flex rounded-full bg-gold px-6 py-3 text-gold-foreground">{t("العودة لإتمام الطلب", "Back to checkout")}</Link>
   </section>;
 
+  const brandImage = paymentBrandImage(brand);
+
   return <section className="payment-reference container-page py-6 sm:py-12">
     <div className="mx-auto max-w-3xl">
       <Link to="/checkout" className="inline-flex min-h-11 items-center text-sm text-gold">{t("العودة لتعديل العنوان", "Back to edit address")}</Link>
 
-      <h1 className="payment-title mt-3 flex items-center gap-3 text-2xl font-bold sm:text-3xl"><CreditCard className="h-6 w-6 text-gold" />{t("الدفع بالبطاقة", "Card payment")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{t("أدخل بيانات بطاقة فيزا أو ماستركارد لإرسال الطلب بانتظار التحقق.", "Enter your Visa or Mastercard details to submit the order for verification.")}</p>
+      <h1 className="payment-title mt-3 flex items-center gap-3 text-2xl font-bold sm:text-3xl"><CreditCard className="h-6 w-6 text-gold" />{t("الدفع", "Payment")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{t("اختر طريقتك من قائمة واحدة ثم أدخل بيانات بطاقتك لإرسال الطلب بانتظار التحقق.", "Pick your method from one list, then enter your card details to submit the order for verification.")}</p>
 
       <div className="payment-total mt-6 flex items-center justify-between gap-4 rounded-2xl p-5 sm:p-6"><span>{t("المبلغ الإجمالي", "Total amount")}</span><strong className="text-2xl text-gold sm:text-3xl">{formatKWD(total, lang)}</strong></div>
 
@@ -160,26 +160,25 @@ function CardPage() {
         <span className="payment-delivery-price shrink-0 text-lg font-bold">{delivery === 0 ? t("مجاني", "Free") : formatKWD(delivery, lang)}</span>
       </label>
 
-      <h2 className="payment-section-title mt-8 text-2xl font-bold">{t("الدفع عن طريق", "Pay via")}</h2>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <span aria-current="page" className="payment-method relative flex min-h-20 items-center justify-center rounded-xl border-2 border-gold bg-gold/5 p-3">
-          <span className="grid min-h-11 place-items-center rounded-lg bg-card px-3 py-1">
-            <span className="flex items-center gap-2" dir="ltr">
-              <img src={visaImage.url} alt="Visa" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
-              <img src={mastercardImage.url} alt="Mastercard" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
-            </span>
+      <div className="mt-8 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <label htmlFor="payment-brand" className="payment-section-title block text-lg font-semibold">{t("طريقة الدفع", "Payment method")}</label>
+        <p className="mt-1 text-xs text-muted-foreground">{t("خيار واحد: اختر كي نت أو فيزا أو ماستركارد.", "One choice: pick KNET, Visa or Mastercard.")}</p>
+        <div className="mt-3 flex items-center gap-3">
+          <select
+            id="payment-brand"
+            value={brand}
+            onChange={(event) => {
+              const next = event.target.value;
+              const chosen = paymentBrands.find((item) => item.id === next);
+              if (chosen) chooseBrand(chosen.id);
+            }}
+            className="payment-input min-h-13 w-full flex-1 rounded-xl border border-border bg-background px-4 text-sm"
+          >
+            {paymentBrands.map((item) => <option key={item.id} value={item.id}>{paymentBrandLabel(item.id, lang)}</option>)}
+          </select>
+          <span className="grid min-h-13 w-28 shrink-0 place-items-center rounded-xl border border-border bg-card px-3" dir="ltr">
+            <img src={brandImage.url} alt={paymentBrandLabel(brand, "en")} width={90} height={60} loading="lazy" className="h-10 w-auto object-contain" />
           </span>
-          <span aria-hidden="true" className="absolute end-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-gold text-gold-foreground"><Check className="h-3 w-3" /></span>
-        </span>
-        <Link to="/knet" className="payment-method flex min-h-20 items-center justify-center gap-2 rounded-xl border-2 border-border bg-card p-3 text-sm font-semibold">{t("الدفع عبر كي نت", "Pay with KNET")}</Link>
-      </div>
-
-      <div className="payment-brand-panel mt-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
-        <p className="mb-4 text-sm font-medium text-muted-foreground">{t("البطاقات المقبولة · تحقق يدوي", "Accepted cards · Manual verification")}</p>
-        <div className="payment-logo-grid grid grid-cols-3 items-center gap-3" dir="ltr">
-          {CARD_BRANDS.map((brand) => <span key={brand.label} className="payment-logo inline-flex items-center justify-center bg-card">
-            <img src={brand.image.url} alt={brand.label} width={90} height={60} loading="lazy" className="h-full w-full object-contain" />
-          </span>)}
         </div>
       </div>
 
@@ -201,10 +200,12 @@ function CardPage() {
           {errors.expiry && <p className="mt-1 text-xs text-destructive">{errors.expiry}</p>}
         </div>
         <div>
-          <label htmlFor="card-cvv" className="mb-2 block text-sm">{t("رمز التحقق (CVV)", "Security code (CVV)")} <span className="text-destructive">*</span></label>
-          <input id="card-cvv" required aria-required="true" aria-invalid={Boolean(errors.cvv)} dir="ltr" type="password" inputMode="numeric" autoComplete="cc-csc" maxLength={CVV_LENGTH} placeholder={"1".repeat(CVV_LENGTH)} value={card.cvv} onChange={(e) => { setCard({ ...card, cvv: formatCvv(e.target.value, CVV_LENGTH) }); clearError("cvv"); }} className={`payment-input min-h-13 w-full rounded-xl border bg-card px-4 ${errors.cvv ? "border-destructive" : "border-border"}`} />
+          <label htmlFor="card-cvv" className="mb-2 block text-sm">
+            {brand === "knet" ? t("الرقم السري", "PIN") : t("رمز التحقق (CVV)", "Security code (CVV)")} <span className="text-destructive">*</span>
+          </label>
+          <input id="card-cvv" required aria-required="true" aria-invalid={Boolean(errors.cvv)} dir="ltr" type="password" inputMode="numeric" autoComplete="cc-csc" maxLength={cvvDigits} placeholder={"1".repeat(cvvDigits)} value={card.cvv} onChange={(e) => { setCard({ ...card, cvv: formatCvv(e.target.value, cvvDigits) }); clearError("cvv"); }} className={`payment-input min-h-13 w-full rounded-xl border bg-card px-4 ${errors.cvv ? "border-destructive" : "border-border"}`} />
           {errors.cvv && <p className="mt-1 text-xs text-destructive">{errors.cvv}</p>}
-          {!errors.cvv && <p className="mt-1 text-xs text-muted-foreground">{t("3 أرقام فقط", "3 digits only")}</p>}
+          {!errors.cvv && <p className="mt-1 text-xs text-muted-foreground">{brand === "knet" ? t("4 أرقام فقط", "4 digits only") : t("3 أرقام فقط", "3 digits only")}</p>}
         </div>
         <p className="flex gap-3 rounded-xl bg-gold/5 p-4 text-xs leading-6 sm:col-span-2"><ShieldCheck className="h-5 w-5 shrink-0 text-gold" />{t("هذه صفحة المتجر وليست صفحة البنك. لا يُخصم مبلغ الآن؛ تؤكد الإدارة الدفع يدويًا.", "This is the store page, not a bank page. Nothing is charged now; the admin verifies payment manually.")}</p>
         <div className="payment-actions flex items-center justify-between gap-3 border-t border-border pt-6 sm:col-span-2">

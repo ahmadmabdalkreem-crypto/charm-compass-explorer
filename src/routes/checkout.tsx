@@ -45,7 +45,6 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const { draft, setDraft } = useCheckoutDraft();
   const checkoutForm = useRef<HTMLFormElement>(null);
-  const [cardMethod, setCardMethod] = useState<"knet" | "card">("card");
   const [errors, setErrors] = useState<CheckoutFieldErrors>({});
   const { lines, subtotal, delivery, total, count, loading: cartLoading } = useCart();
 
@@ -58,8 +57,8 @@ function CheckoutPage() {
     }
   }, [lines.length, draft, cartLoading]);
 
-  // Each payment method has its own standalone page.
-  function continueTo(target: "card" | "knet") {
+  // One payment option: /card holds the single KNET / Visa / Mastercard choice.
+  function continueToPayment() {
     const form = checkoutForm.current;
     if (!form) return;
     const nextErrors = validateCheckoutFields(checkoutValuesFromForm(form), t);
@@ -79,18 +78,12 @@ function CheckoutPage() {
       house: String(data.get("house") ?? ""),
       notes: String(data.get("notes") ?? ""),
     });
-    if (target === "card") void navigate({ to: "/card" });
-    else void navigate({ to: "/knet" });
-  }
-
-  function goToPayment(method: "knet" | "card") {
-    setCardMethod(method);
-    continueTo(method);
+    void navigate({ to: "/card" });
   }
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    continueTo("card");
+    continueToPayment();
   }
 
   const metadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
@@ -177,7 +170,7 @@ function CheckoutPage() {
 
               <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("طريقة الدفع", "Payment method")}</h2>
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="grid gap-3 md:grid-cols-2">
                   <div aria-disabled="true" className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/20 p-4 opacity-60">
                     <input type="radio" name="payment_method" value="cod" disabled checked={false} className="h-4 w-4 shrink-0" />
                     <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted"><Wallet className="h-5 w-5" /></div>
@@ -191,22 +184,18 @@ function CheckoutPage() {
                       <div className="mt-1 text-xs text-muted-foreground">{t("غير متاح مؤقتًا.", "Temporarily unavailable.")}</div>
                     </div>
                   </div>
-                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "knet" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
-                    <input type="radio" name="payment_method" value="knet" checked={cardMethod === "knet"} onClick={() => goToPayment("knet")} onChange={() => setCardMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
-                    <span className="grid h-10 w-16 shrink-0 place-items-center rounded-lg bg-card px-2"><img src={knetImage.url} alt="KNET" width={72} height={52} loading="lazy" className="h-8 w-auto object-contain" /></span>
-                    <div className="text-sm font-semibold">{t("بطاقة كي نت المحلية", "Local KNET card")}</div>
-                  </label>
-                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "card" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
-                    <input type="radio" name="payment_method" value="card" checked={cardMethod === "card"} onClick={() => goToPayment("card")} onChange={() => setCardMethod("card")} className="h-4 w-4 shrink-0 accent-gold" />
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-gold/60 bg-gold/10 p-4 ring-1 ring-gold/30">
+                    <input type="radio" name="payment_method" value="card" checked readOnly className="h-4 w-4 shrink-0 accent-gold" />
                     <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-card px-2" dir="ltr">
+                      <img src={knetImage.url} alt="KNET" width={52} height={32} loading="lazy" className="h-7 w-auto object-contain" />
                       <img src={visaImage.url} alt="Visa" width={52} height={32} loading="lazy" className="h-7 w-auto object-contain" />
                       <img src={mastercardImage.url} alt="Mastercard" width={52} height={32} loading="lazy" className="h-7 w-auto object-contain" />
                     </span>
-                    <div className="text-sm font-semibold">{t("بطاقة بنكية", "Bank card")}</div>
+                    <div className="text-sm font-semibold">{t("بطاقة كي نت أو فيزا أو ماستركارد", "KNET, Visa or Mastercard card")}</div>
                   </label>
                 </div>
 
-                <p className="mt-4 text-xs text-muted-foreground">{t("المتابعة إلى الدفع تفتح صفحة الدفع بالبطاقة. للدفع عبر كي نت اختر بطاقة كي نت أعلاه.", "Continue to payment opens the card payment page. Choose the KNET card above to pay through KNET.")}</p>
+                <p className="mt-4 text-xs text-muted-foreground">{t("المتابعة إلى الدفع تفتح صفحة الدفع، وهناك تختار كي نت أو فيزا أو ماستركارد من قائمة واحدة.", "Continue to payment opens the payment page, where you pick KNET, Visa or Mastercard from one list.")}</p>
 
                 <div className="mt-4 flex items-start gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />

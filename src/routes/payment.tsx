@@ -10,6 +10,13 @@ import knetImage from "@/assets/payment/knet.png.asset.json";
 import applePayImage from "@/assets/payment/apple-pay.png.asset.json";
 import googlePayImage from "@/assets/payment/google-pay.png.asset.json";
 import maestroImage from "@/assets/payment/maestro.png.asset.json";
+import {
+  DEFAULT_PAYMENT_BRAND,
+  paymentBrandImage,
+  paymentBrandLabel,
+  paymentBrands,
+  type PaymentBrand,
+} from "@/lib/payment-brand";
 
 export const Route = createFileRoute("/payment")({
   head: () => ({ meta: [
@@ -49,6 +56,7 @@ function PaymentPage() {
   const { draft } = useCheckoutDraft();
   const { total, delivery, loading } = useCart();
   const [showAllBrands, setShowAllBrands] = useState(true);
+  const [brand, setBrand] = useState<PaymentBrand>(DEFAULT_PAYMENT_BRAND);
 
   if (loading) return <div className="container-page py-20 text-center">{t("جارٍ تحميل سلتك…", "Loading your cart…")}</div>;
   if (!draft) return <section className="container-page py-16 text-center">
@@ -95,19 +103,30 @@ function PaymentPage() {
       </label>
 
       <h2 className="payment-section-title mt-8 text-2xl font-bold">{t("الدفع عن طريق", "Pay via")}</h2>
-      <nav aria-label={t("اختر طريقة الدفع", "Choose payment method")} className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Link to="/knet" className="payment-method flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border-2 border-border bg-card p-4 font-semibold">
-          <img src={knetImage.url} alt="KNET" width={72} height={52} loading="lazy" className="h-10 w-auto object-contain" />
-          <span className="flex items-center gap-1 text-sm">{t("الدفع عبر كي نت", "Pay with KNET")}<ChevronRight className="h-4 w-4" /></span>
-        </Link>
-        <Link to="/card" className="payment-method flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border-2 border-border bg-card p-4 font-semibold">
-          <span className="flex items-center gap-2" dir="ltr">
-            <img src={visaImage.url} alt="Visa" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
-            <img src={mastercardImage.url} alt="Mastercard" width={60} height={36} loading="lazy" className="h-8 w-auto object-contain" />
+      <div className="mt-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <label htmlFor="payment-brand" className="payment-section-title block text-lg font-semibold">{t("طريقة الدفع", "Payment method")}</label>
+        <p className="mt-1 text-xs text-muted-foreground">{t("خيار واحد: اختر كي نت أو فيزا أو ماستركارد.", "One choice: pick KNET, Visa or Mastercard.")}</p>
+        <div className="mt-3 flex items-center gap-3">
+          <select
+            id="payment-brand"
+            value={brand}
+            onChange={(event) => {
+              const next = event.target.value;
+              const chosen = paymentBrands.find((item) => item.id === next);
+              if (chosen) setBrand(chosen.id);
+            }}
+            className="payment-input min-h-13 w-full flex-1 rounded-xl border border-border bg-background px-4 text-sm"
+          >
+            {paymentBrands.map((item) => <option key={item.id} value={item.id}>{paymentBrandLabel(item.id, lang)}</option>)}
+          </select>
+          <span className="grid min-h-13 w-28 shrink-0 place-items-center rounded-xl border border-border bg-card px-3" dir="ltr">
+            <img src={paymentBrandImage(brand).url} alt={paymentBrandLabel(brand, "en")} width={90} height={60} loading="lazy" className="h-10 w-auto object-contain" />
           </span>
-          <span className="flex items-center gap-1 text-sm">{t("الدفع بفيزا / ماستركارد", "Pay with Visa / Mastercard")}<ChevronRight className="h-4 w-4" /></span>
+        </div>
+        <Link to="/card" search={{ method: brand }} className="payment-method mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gold px-6 text-sm font-semibold text-gold-foreground">
+          {t("المتابعة إلى الدفع", "Continue to payment")}<ChevronRight className="h-4 w-4" />
         </Link>
-      </nav>
+      </div>
 
       <div className="payment-brand-panel mt-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
         <p className="mb-4 text-sm font-medium text-muted-foreground">{t("طرق الدفع · تحقق يدوي", "Payment methods · Manual verification")}</p>
